@@ -135,17 +135,14 @@ export function DemoPage() {
     })
   }
 
-  function handleCaptureComplete() {
-    setProperties((prev) => {
-      if (prev.some((p) => p.id === CAPTURED_SAMPLE_PROPERTY.id)) return prev
-      return [CAPTURED_SAMPLE_PROPERTY, ...prev]
-    })
+  function handleGenerateVisitReport(newProperty) {
+    setProperties((prev) => [newProperty, ...prev])
     setShowCapture(false)
-    setViewingPropertyId(CAPTURED_SAMPLE_PROPERTY.id)
+    setViewingPropertyId(newProperty.id)
     setActiveTab('portfolio')
     setEchoCard({
-      brokerLine: 'Hey Echo, add this property to my portfolio.',
-      echoLine: `Added ${CAPTURED_SAMPLE_PROPERTY.shortName} (${CAPTURED_SAMPLE_PROPERTY.priceLabel}). Maintenance is Not recorded.`,
+      brokerLine: 'Hey Echo, generate the visit report and save it to my portfolio.',
+      echoLine: `Report ready for ${newProperty.shortName} with ${newProperty.capturedPhotos?.length || 0} photos. Added to your portfolio.`,
     })
   }
 
@@ -320,8 +317,10 @@ export function DemoPage() {
           {/* PORTFOLIO TAB */}
           {activeTab === 'portfolio' && showCapture && (
             <CaptureView
-              alreadyCaptured={alreadyCaptured}
-              onCaptureComplete={handleCaptureComplete}
+              onGenerateReport={handleGenerateVisitReport}
+              onEchoSpeak={(brokerLine, echoLine) => {
+                setEchoCard({ brokerLine, echoLine })
+              }}
               onCancel={() => setShowCapture(false)}
             />
           )}

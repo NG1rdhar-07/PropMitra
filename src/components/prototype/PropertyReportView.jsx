@@ -77,21 +77,42 @@ export function PropertyReportView({ property, onBack, onAskEcho }) {
         </p>
       </div>
 
-      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5">
+      {/* Cautious Photo Observations / Visit Captures */}
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
             <Eye className="h-4 w-4" />
-            <span>Visible from sample photos</span>
+            <span>
+              {property.capturedPhotos?.length
+                ? `Visit photos & notes (${property.capturedPhotos.length})`
+                : 'Visible from sample photos'}
+            </span>
           </div>
         </div>
-        <ul className="space-y-2">
-          {property.photoObservations.map((obs, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 text-sm text-neutral-700">
-              <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0 mt-0.5" />
-              <span>{obs}</span>
-            </li>
-          ))}
-        </ul>
+
+        {property.capturedPhotos?.length ? (
+          <div className="space-y-2.5">
+            {property.capturedPhotos.map((item) => (
+              <div key={item.id} className="rounded-2xl bg-white p-3.5 space-y-2">
+                <SamplePropertyVisual
+                  property={{ ...property, id: item.id, photoAccent: item.accent, visitOrder: item.label }}
+                  className="h-28 w-full"
+                />
+                <p className="text-sm font-bold text-neutral-950">{item.label}</p>
+                <p className="text-sm text-neutral-700">{item.note}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {property.photoObservations.map((obs, idx) => (
+              <li key={idx} className="flex items-start gap-2.5 text-sm text-neutral-700">
+                <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0 mt-0.5" />
+                <span>{obs}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-2">
