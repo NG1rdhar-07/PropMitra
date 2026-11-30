@@ -1,80 +1,67 @@
-import { useState } from 'react'
-import {
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  Columns3,
-  Eye,
-  MessageSquare,
-  Mic,
-  Volume2,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Columns3, Volume2 } from 'lucide-react'
 
 const SLIDES = [
   {
-    id: 'echo-official',
-    type: 'official-image',
-    badge: 'Official Dash Echo Hardware',
-    caption: 'Noise-canceling mics · Single-snapshot camera · Open-ear speakers',
+    id: 'front',
+    type: 'photo',
+    src: '/assets/dash-echo-front.png',
+    label: 'Front View',
+    caption: 'Classic frame with dual noise-canceling mics & camera',
   },
   {
-    id: 'why-glasses',
-    type: 'custom',
-    badge: 'Why Glasses, Not a Phone',
-    title: 'Keep your eyes on the buyer, not your screen.',
-    subtitle:
-      'Your hands are busy opening doors and pointing out rooms. Recall details mid-conversation without pulling out your phone.',
-    icon: Eye,
-    accent: 'from-slate-900 to-teal-950',
-    pill: 'Hands-free site visits',
+    id: 'angle',
+    type: 'photo',
+    src: '/assets/dash-echo-angle.png',
+    label: '3/4 Angle',
+    caption: 'Lightweight everyday fit for back-to-back site visits',
   },
   {
-    id: 'voice-recall',
-    type: 'custom',
-    badge: 'Voice-First Recall',
-    title: '“Hey Echo, what was the maintenance at Palm Residency?”',
-    subtitle: 'Echo (open-ear): “₹3,200 per month, recorded during your first visit.”',
+    id: 'side',
+    type: 'photo',
+    src: '/assets/dash-echo-side.png',
+    label: 'Side Profile',
+    caption: 'Open-ear speakers keep you aware of your surroundings',
+  },
+  {
+    id: 'back',
+    type: 'photo',
+    src: '/assets/dash-echo-back.png',
+    label: 'Temple Detail',
+    caption: 'Hands-free "Hey Echo" wake word—no screen on lenses',
+  },
+  {
+    id: 'recall-feature',
+    type: 'feature',
+    src: '/assets/dash-echo-angle.png',
+    label: 'Voice Recall',
     icon: Volume2,
-    accent: 'from-teal-900 to-slate-900',
-    pill: 'Instant spoken recall',
+    title: '“Hey Echo, what was the maintenance at Palm Residency?”',
+    caption: 'Echo (open-ear): “₹3,200/month, recorded during your first visit.”',
   },
   {
-    id: 'snapshot-capture',
-    type: 'custom',
-    badge: 'Single-Snapshot Capture',
-    title: '“Hey Echo, add this property to my portfolio.”',
-    subtitle:
-      'Captures one photo + spoken details into a clean property record on your phone. No live video, no AR overlay.',
-    icon: Camera,
-    accent: 'from-slate-900 to-amber-950',
-    pill: 'Permission-first capture',
-  },
-  {
-    id: 'buyer-matching',
-    type: 'custom',
-    badge: 'Buyer Matching',
-    title: 'Ranked matches for Priya in seconds.',
-    subtitle:
-      'Compares 3 BHK Jaipur options against ₹75L–₹1Cr budget, covered parking & notes—clearly flagging “Not recorded” gaps.',
+    id: 'match-feature',
+    type: 'feature',
+    src: '/assets/dash-echo-front.png',
+    label: 'Buyer Match',
     icon: Columns3,
-    accent: 'from-emerald-950 to-slate-900',
-    pill: 'Transparent match reasons',
-  },
-  {
-    id: 'whatsapp-followup',
-    type: 'custom',
-    badge: 'Follow-Up Ready',
-    title: 'Editable WhatsApp summary after every visit.',
-    subtitle:
-      'Review side-by-side comparisons on your phone and send a clear follow-up draft in one tap.',
-    icon: MessageSquare,
-    accent: 'from-slate-900 to-teal-900',
-    pill: 'Complements your CRM',
+    title: 'Instant 3 BHK match for Priya on your phone.',
+    caption: 'Ranked results, missing-field flags & editable WhatsApp draft.',
   },
 ]
 
 export function HeroCarousel() {
   const [index, setIndex] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const touchStartX = useRef(null)
+
+  useEffect(() => {
+    if (paused) return
+    const timer = setInterval(() => {
+      setIndex((i) => (i + 1) % SLIDES.length)
+    }, 4500)
+    return () => clearInterval(timer)
+  }, [paused])
 
   function prev() {
     setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length)
@@ -84,59 +71,88 @@ export function HeroCarousel() {
     setIndex((i) => (i + 1) % SLIDES.length)
   }
 
-  const slide = SLIDES[index]
+  function handleTouchStart(e) {
+    setPaused(true)
+    touchStartX.current = e.touches[0].clientX
+  }
+
+  function handleTouchEnd(e) {
+    if (touchStartX.current !== null) {
+      const diff = touchStartX.current - e.changedTouches[0].clientX
+      if (diff > 40) next()
+      else if (diff < -40) prev()
+    }
+    touchStartX.current = null
+    setPaused(false)
+  }
 
   return (
-    <div className="relative">
-      {/* Slide Frame */}
+    <div
+      className="relative select-none"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+    >
+      {/* Sliding Track Viewport */}
       <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        {slide.type === 'official-image' ? (
-          <div className="relative flex h-64 sm:h-72 flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-white p-5">
-            <span className="absolute top-3.5 left-3.5 rounded-full bg-slate-900/90 px-2.5 py-1 text-[10px] font-semibold text-white">
-              {slide.badge}
-            </span>
-            <img
-              src="/assets/dash-echo.png"
-              alt="Dash Echo Smart Glasses"
-              className="max-h-44 w-auto object-contain"
-            />
-            <p className="mt-2 text-center text-[11px] font-medium text-slate-600">
-              {slide.caption}
-            </p>
-          </div>
-        ) : (
-          <div
-            className={`relative flex h-64 sm:h-72 flex-col justify-between bg-gradient-to-br ${slide.accent} p-6 text-white`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-xs">
-                {slide.badge}
-              </span>
-              <span className="rounded-full border border-white/20 px-2.5 py-0.5 text-[10px] text-slate-200">
-                {slide.pill}
-              </span>
-            </div>
+        <div
+          className="flex transition-transform duration-700 ease-out"
+          style={{ transform: `translateX(-${index * 100}%)` }}
+        >
+          {SLIDES.map((slide) => (
+            <div key={slide.id} className="w-full shrink-0">
+              {slide.type === 'photo' ? (
+                <div className="relative flex h-64 sm:h-80 flex-col items-center justify-center bg-white px-6 py-4">
+                  <span className="absolute top-3.5 left-3.5 rounded-full bg-slate-900/90 px-2.5 py-1 text-[10px] font-semibold text-white">
+                    {slide.label}
+                  </span>
+                  <img
+                    src={slide.src}
+                    alt={`Dash Echo Smart Glasses — ${slide.label}`}
+                    className="max-h-44 sm:max-h-56 w-auto object-contain transition-transform duration-500"
+                    draggable={false}
+                  />
+                  <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                    {slide.caption}
+                  </p>
+                </div>
+              ) : (
+                <div className="relative flex h-64 sm:h-80 flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 p-6 text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white">
+                      {slide.label}
+                    </span>
+                    <img
+                      src={slide.src}
+                      alt="Dash Echo"
+                      className="h-9 w-16 rounded-lg bg-white/95 object-contain p-1"
+                      draggable={false}
+                    />
+                  </div>
 
-            <div className="my-auto py-2">
-              <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/10 text-teal-300">
-                <slide.icon className="h-5 w-5" />
-              </div>
-              <h2 className="text-lg sm:text-xl font-bold leading-snug text-white">
-                {slide.title}
-              </h2>
-              <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed">
-                {slide.subtitle}
-              </p>
-            </div>
+                  <div className="my-auto">
+                    <div className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300">
+                      <slide.icon className="h-4 w-4" />
+                    </div>
+                    <h2 className="text-base sm:text-xl font-bold leading-snug text-white">
+                      {slide.title}
+                    </h2>
+                    <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      {slide.caption}
+                    </p>
+                  </div>
 
-            <div className="flex items-center gap-1.5 text-[10px] text-slate-300">
-              <Mic className="h-3 w-3 text-amber-400" />
-              <span>Concept prototype · simulated data</span>
+                  <p className="text-[10px] text-slate-400">
+                    Concept prototype · simulated data
+                  </p>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          ))}
+        </div>
 
-        {/* Prev / Next Controls */}
+        {/* Prev / Next Arrows */}
         <button
           type="button"
           onClick={prev}
@@ -155,16 +171,16 @@ export function HeroCarousel() {
         </button>
       </div>
 
-      {/* Dots */}
-      <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist" aria-label="Carousel slides">
+      {/* Thumbnail + Dot Bar */}
+      <div className="mt-3 flex items-center justify-center gap-2">
         {SLIDES.map((s, i) => (
           <button
             key={s.id}
             type="button"
             onClick={() => setIndex(i)}
-            aria-label={`Go to slide ${i + 1}: ${s.badge}`}
+            aria-label={`Go to slide ${i + 1}: ${s.label}`}
             aria-selected={i === index}
-            className={`h-2 rounded-full transition-all ${
+            className={`h-2 rounded-full transition-all duration-300 ${
               i === index ? 'w-6 bg-teal-700' : 'w-2 bg-slate-300 hover:bg-slate-400'
             }`}
           />
