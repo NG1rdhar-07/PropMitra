@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { SamplePropertyVisual } from '../SamplePropertyVisual'
+import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
 
 const QUICK_DETAIL_SPOTS = [
   {
@@ -61,6 +62,12 @@ export function PropertyReportView({
   const [attachPhoto, setAttachPhoto] = useState(true)
   const [showMissing, setShowMissing] = useState(false)
   const [reportGeneratedMsg, setReportGeneratedMsg] = useState(false)
+
+  const { listening, startListening } = useSpeechRecognition({
+    onResult: (transcript) => setNoteInput(transcript),
+    onUnsupportedOrDenied: () =>
+      setNoteInput('Balcony wall shows slight dampness near corner.'),
+  })
 
   if (!property) return null
 
@@ -138,7 +145,21 @@ export function PropertyReportView({
       {/* Inline Add Details Drawer */}
       {showAddForm && (
         <div className="rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
-          <p className="text-base font-bold text-neutral-950">Add to {property.shortName}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-base font-bold text-neutral-950">Add to {property.shortName}</p>
+            <button
+              type="button"
+              onClick={startListening}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                listening
+                  ? 'bg-purple-900 text-white'
+                  : 'bg-purple-700 text-white hover:bg-purple-800'
+              }`}
+            >
+              <Mic className="h-4 w-4" />
+              {listening ? 'Listening...' : 'Speak'}
+            </button>
+          </div>
 
           <div className="flex flex-wrap gap-2">
             {QUICK_DETAIL_SPOTS.map((spot) => (
@@ -200,7 +221,7 @@ export function PropertyReportView({
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-[0.85fr_1.35fr_0.95fr] gap-2 text-center">
           <div className="rounded-2xl bg-white py-2.5 px-2">
             <span className="block text-sm text-neutral-500">Config</span>
             <span className="text-base font-bold text-neutral-950">{property.bhk} BHK</span>

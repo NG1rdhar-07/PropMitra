@@ -1,6 +1,7 @@
-import { useState } from 'react'
-import { ArrowRight, Mic, Send, Volume2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { ArrowRight, Mic, MicOff, Send, Volume2 } from 'lucide-react'
 import { VOICE_QA_PRESETS } from '../../data/sampleData'
+import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
 
 export function VoiceRecallView({
   onVoiceInput,
@@ -18,11 +19,18 @@ export function VoiceRecallView({
     propertyId: VOICE_QA_PRESETS[0].propertyId,
   }
 
-  function handleMicTap() {
+  const triggerSimulatedFallback = useCallback(() => {
     const idx = VOICE_QA_PRESETS.findIndex((p) => p.prompt === current.prompt)
     const next = VOICE_QA_PRESETS[(idx + 1) % VOICE_QA_PRESETS.length]
     onVoiceInput(next.prompt)
-  }
+  }, [current.prompt, onVoiceInput])
+
+  const { listening: micRecording, speechStatus, startListening } = useSpeechRecognition({
+    onResult: (transcript) => onVoiceInput(transcript),
+    onUnsupportedOrDenied: triggerSimulatedFallback,
+  })
+
+  const activeListening = micRecording || isListening
 
   function handleCustomSubmit(e) {
     e.preventDefault()
@@ -33,19 +41,19 @@ export function VoiceRecallView({
 
   return (
     <div className="space-y-4">
-      {/* Single Clean Tap-Mic Card */}
+      {/* Single Clean Tap-Mic Card (Real SpeechRecognition + Simulated Fallback) */}
       <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-5 text-center">
         <button
           type="button"
-          onClick={handleMicTap}
+          onClick={startListening}
           aria-label="Tap mic to speak to Echo"
           className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-all ${
-            isListening
+            activeListening
               ? 'bg-purple-900 text-white scale-105 ring-4 ring-purple-300'
               : 'bg-purple-700 text-white hover:bg-purple-800'
           }`}
         >
-          {isListening ? (
+          {activeListening ? (
             <div className="flex items-center gap-1 h-5">
               {[0, 1, 2].map((bar) => (
                 <span
@@ -61,15 +69,24 @@ export function VoiceRecallView({
         </button>
 
         <p className="mt-2.5 text-base font-bold text-neutral-950">
-          {isListening ? 'Listening...' : 'Tap mic to ask or add property'}
+          {micRecording
+            ? 'Listening... tap to stop'
+            : isListening
+            ? 'Processing...'
+            : 'Tap mic to speak or ask'}
         </p>
+
+        {speechStatus && (
+          <p className="mt-1 text-sm text-purple-900 flex items-center justify-center gap-1.5">
+            {micRecording ? null : <MicOff className="h-3.5 w-3.5 shrink-0 hidden" />}
+            <span>{speechStatus}</span>
+          </p>
+        )}
       </div>
 
       {/* Compact Reply Card */}
       <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5">
-        <p className="text-sm font-medium text-neutral-700">
-          &ldquo;{current.prompt}&rdquo;
-        </p>
+        <p className="text-sm font-medium text-neutral-700">&ldquo;{current.prompt}&rdquo;</p>
 
         <div className="flex items-start gap-2 rounded-2xl bg-white p-3.5">
           <Volume2 className="h-4 w-4 text-purple-700 shrink-0 mt-1" />

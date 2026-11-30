@@ -1,18 +1,28 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Mic, Send, SlidersHorizontal, Sparkles, User } from 'lucide-react'
 import { BUYER_PROFILE } from '../../data/sampleData'
+import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
 
 export function BuyersView({ buyer, setBuyer, onVoicePreference, onFindMatches }) {
   const [voiceCommand, setVoiceCommand] = useState('')
   const [feedback, setFeedback] = useState('')
 
-  function handleCommandSubmit(raw) {
-    const text = raw.trim()
-    if (!text) return
-    const resultMsg = onVoicePreference(text)
-    setFeedback(resultMsg)
-    setVoiceCommand('')
-  }
+  const handleCommandSubmit = useCallback(
+    (raw) => {
+      const text = raw.trim()
+      if (!text) return
+      const resultMsg = onVoicePreference(text)
+      setFeedback(resultMsg)
+      setVoiceCommand('')
+    },
+    [onVoicePreference]
+  )
+
+  const { listening, speechStatus, startListening } = useSpeechRecognition({
+    onResult: (transcript) => handleCommandSubmit(transcript),
+    onUnsupportedOrDenied: () =>
+      handleCommandSubmit('Priya wants 2 BHK under 80 lakh, any parking.'),
+  })
 
   return (
     <div className="space-y-4">
@@ -94,12 +104,27 @@ export function BuyersView({ buyer, setBuyer, onVoicePreference, onFindMatches }
           </div>
         </div>
 
-        {/* Update buyer preferences via command */}
+        {/* Update buyer preferences via real mic or command */}
         <div className="rounded-2xl bg-white p-3.5 space-y-2.5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
-            <Mic className="h-4 w-4 text-purple-700" />
-            Update preferences by voice command
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-neutral-900">
+              Update preferences by voice
+            </p>
+            <button
+              type="button"
+              onClick={startListening}
+              aria-label="Speak buyer preferences"
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                listening
+                  ? 'bg-purple-900 text-white ring-2 ring-purple-300'
+                  : 'bg-purple-700 text-white hover:bg-purple-800'
+              }`}
+            >
+              <Mic className="h-4 w-4" />
+              {listening ? 'Listening...' : 'Speak'}
+            </button>
+          </div>
+
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -145,8 +170,8 @@ export function BuyersView({ buyer, setBuyer, onVoicePreference, onFindMatches }
             </button>
           </div>
 
-          {feedback && (
-            <p className="text-sm font-semibold text-teal-700">{feedback}</p>
+          {(feedback || speechStatus) && (
+            <p className="text-sm font-semibold text-teal-700">{feedback || speechStatus}</p>
           )}
         </div>
 
