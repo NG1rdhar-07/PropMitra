@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AlertCircle,
   Camera,
   CheckCircle2,
   Columns3,
@@ -16,30 +17,10 @@ import {
 import { HeroCarousel } from '../components/HeroCarousel'
 
 const ECHO_FEATURES = [
-  {
-    id: 'mics',
-    icon: Mic,
-    label: 'Mics',
-    detail: 'Dual noise-canceling mics capture your site-visit notes clearly.',
-  },
-  {
-    id: 'camera',
-    icon: Camera,
-    label: 'Camera',
-    detail: 'Single-shot camera snaps balcony, parking & room photos hands-free.',
-  },
-  {
-    id: 'audio',
-    icon: Volume2,
-    label: 'Audio',
-    detail: 'Open-ear speakers read back maintenance & prices near the buyer.',
-  },
-  {
-    id: 'wake',
-    icon: Sparkles,
-    label: 'Hey Echo',
-    detail: 'Say "Hey Echo, what was the maintenance at Palm Residency?" → ₹3,200/mo.',
-  },
+  { id: 'mics', icon: Mic, label: 'Noise-canceling mics' },
+  { id: 'camera', icon: Camera, label: 'Single-shot camera' },
+  { id: 'audio', icon: Volume2, label: 'Open-ear audio' },
+  { id: 'wake', icon: Sparkles, label: '“Hey Echo” wake word' },
 ]
 
 function ScrollReveal({ children, className = '', delay = 0 }) {
@@ -117,10 +98,8 @@ function TypewriterText({ text }) {
       <span>{text.slice(0, charCount)}</span>
       <span
         aria-hidden="true"
-        className="typewriter-cursor inline-block ml-0.5 font-normal text-neutral-950"
-      >
-        |
-      </span>
+        className="typewriter-cursor inline-block ml-1 w-[3px] h-[0.9em] align-middle rounded-full bg-neutral-950"
+      />
     </p>
   )
 }
@@ -128,7 +107,6 @@ function TypewriterText({ text }) {
 export function LandingPage({ onOpenBuyNow }) {
   const heroRef = useRef(null)
   const [showStickyBar, setShowStickyBar] = useState(false)
-  const [selectedFeatureId, setSelectedFeatureId] = useState('mics')
 
   useEffect(() => {
     function onScroll() {
@@ -139,9 +117,6 @@ export function LandingPage({ onOpenBuyNow }) {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-
-  const selectedFeature =
-    ECHO_FEATURES.find((f) => f.id === selectedFeatureId) || ECHO_FEATURES[0]
 
   return (
     <div className="min-h-screen bg-white md:bg-[#F5F5F7] text-[#0A0A0A] overflow-x-hidden">
@@ -162,7 +137,7 @@ export function LandingPage({ onOpenBuyNow }) {
           <section ref={heroRef} className="pt-3 pb-7">
             <HeroCarousel />
 
-            <div className="mt-3.5 space-y-2.5">
+            <div className="mt-3.5 space-y-3">
               <p className="text-sm font-medium text-neutral-500">PropMitra × Dash Echo</p>
 
               <div className="flex items-baseline justify-between gap-2">
@@ -172,33 +147,21 @@ export function LandingPage({ onOpenBuyNow }) {
                 <p className="text-xl font-bold text-neutral-950 shrink-0">From ₹14,999</p>
               </div>
 
-              {/* Interactive Hardware Feature Icons (moved out of carousel images) */}
-              <div className="pt-1 space-y-2">
-                <div className="grid grid-cols-4 gap-2">
-                  {ECHO_FEATURES.map((feat) => {
-                    const Icon = feat.icon
-                    const active = feat.id === selectedFeatureId
-                    return (
-                      <button
-                        key={feat.id}
-                        type="button"
-                        onClick={() => setSelectedFeatureId(feat.id)}
-                        className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-2xl border px-1.5 py-2 text-sm font-medium transition-all ${
-                          active
-                            ? 'border-neutral-950 bg-neutral-950 text-white'
-                            : 'border-neutral-200 bg-[#F5F5F7] text-neutral-800 hover:bg-neutral-200/70'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate max-w-full">{feat.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-                <p className="text-sm text-neutral-600 leading-snug min-h-[40px] transition-opacity duration-300">
-                  {selectedFeature.detail}
-                </p>
-              </div>
+              {/* Four Clean Non-Clickable Feature Indicators */}
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1" aria-label="Dash Echo hardware features">
+                {ECHO_FEATURES.map((feat) => {
+                  const Icon = feat.icon
+                  return (
+                    <li
+                      key={feat.id}
+                      className="flex items-center gap-2 text-sm text-neutral-700"
+                    >
+                      <Icon className="h-4 w-4 text-neutral-950 shrink-0" />
+                      <span>{feat.label}</span>
+                    </li>
+                  )
+                })}
+              </ul>
 
               <div className="pt-1">
                 <button
@@ -217,12 +180,18 @@ export function LandingPage({ onOpenBuyNow }) {
             <TypewriterText text="Capture every property. Find the right home for every buyer." />
           </section>
 
-          {/* 3. Problem */}
+          {/* 3. Problem (Highlighted clearly as The Problem) */}
           <section className="py-8 border-t border-neutral-100">
             <ScrollReveal>
-              <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
-                Brokers visit 5 homes a day, and forget key details.
-              </h2>
+              <div className="rounded-[24px] border border-amber-200 bg-amber-50/70 p-5">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/80 px-3 py-1 text-sm font-bold text-amber-950">
+                  <AlertCircle className="h-4 w-4" />
+                  The Problem
+                </span>
+                <h2 className="mt-3 text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+                  Brokers visit 5 homes a day, and forget key details.
+                </h2>
+              </div>
             </ScrollReveal>
 
             <div className="mt-4 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
@@ -241,7 +210,7 @@ export function LandingPage({ onOpenBuyNow }) {
             </div>
           </section>
 
-          {/* 4. How It Works + Why Glasses */}
+          {/* 4. How It Works */}
           <section className="py-8 border-t border-neutral-100">
             <ScrollReveal>
               <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
@@ -268,12 +237,6 @@ export function LandingPage({ onOpenBuyNow }) {
                 </ScrollReveal>
               ))}
             </div>
-
-            <ScrollReveal delay={150}>
-              <p className="mt-6 text-[22px] font-bold tracking-tight text-neutral-950 leading-snug">
-                Hands stay busy. Eyes stay on the buyer.
-              </p>
-            </ScrollReveal>
           </section>
 
           {/* 5. Benefits (2x2 grid) */}
@@ -304,13 +267,10 @@ export function LandingPage({ onOpenBuyNow }) {
           {/* 6. Final CTA */}
           <section className="py-8 border-t border-neutral-100 text-center space-y-3">
             <ScrollReveal>
-              <h2 className="text-[26px] font-bold tracking-tight text-neutral-950">
-                Reserve early access
-              </h2>
               <button
                 type="button"
                 onClick={onOpenBuyNow}
-                className="mt-3 flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
+                className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
               >
                 Buy Now
               </button>
@@ -319,11 +279,6 @@ export function LandingPage({ onOpenBuyNow }) {
               </p>
             </ScrollReveal>
           </section>
-
-          {/* Footer */}
-          <footer className="pt-4 border-t border-neutral-100 text-center text-sm text-neutral-500">
-            Concept prototype, simulated data · Official Dash Echo image from Dash Glasses
-          </footer>
         </main>
       </div>
 
