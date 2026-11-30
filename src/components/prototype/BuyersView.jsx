@@ -1,7 +1,19 @@
-import { SlidersHorizontal, Sparkles, User } from 'lucide-react'
+import { useState } from 'react'
+import { Mic, Send, SlidersHorizontal, Sparkles, User } from 'lucide-react'
 import { BUYER_PROFILE } from '../../data/sampleData'
 
-export function BuyersView({ buyer, setBuyer, onFindMatches }) {
+export function BuyersView({ buyer, setBuyer, onVoicePreference, onFindMatches }) {
+  const [voiceCommand, setVoiceCommand] = useState('')
+  const [feedback, setFeedback] = useState('')
+
+  function handleCommandSubmit(raw) {
+    const text = raw.trim()
+    if (!text) return
+    const resultMsg = onVoicePreference(text)
+    setFeedback(resultMsg)
+    setVoiceCommand('')
+  }
+
   return (
     <div className="space-y-4">
       <div className="rounded-[24px] bg-[#F5F5F7] p-5 space-y-4">
@@ -18,7 +30,10 @@ export function BuyersView({ buyer, setBuyer, onFindMatches }) {
 
           <button
             type="button"
-            onClick={() => setBuyer(BUYER_PROFILE)}
+            onClick={() => {
+              setBuyer(BUYER_PROFILE)
+              setFeedback('Reset to Priya’s default requirements.')
+            }}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 text-sm font-semibold text-neutral-800 hover:bg-neutral-50"
           >
             <SlidersHorizontal className="h-4 w-4" />
@@ -44,13 +59,18 @@ export function BuyersView({ buyer, setBuyer, onFindMatches }) {
             <select
               value={buyer.budgetMaxLakhs}
               onChange={(e) =>
-                setBuyer((b) => ({ ...b, budgetMaxLakhs: Number(e.target.value) }))
+                setBuyer((b) => ({
+                  ...b,
+                  budgetMaxLakhs: Number(e.target.value),
+                  budgetMinLakhs: Number(e.target.value) <= 85 ? 0 : 75,
+                }))
               }
               className="mt-1 min-h-10 w-full bg-transparent text-base font-bold text-neutral-950 focus:outline-none"
             >
-              <option value={85}>₹85 lakh</option>
-              <option value={95}>₹95 lakh</option>
-              <option value={100}>₹1 crore</option>
+              <option value={80}>Up to ₹80 lakh</option>
+              <option value={85}>Up to ₹85 lakh</option>
+              <option value={95}>₹75L – ₹95L</option>
+              <option value={100}>₹75L – ₹1 crore</option>
             </select>
           </label>
 
@@ -72,6 +92,62 @@ export function BuyersView({ buyer, setBuyer, onFindMatches }) {
               {buyer.lightPreference}
             </span>
           </div>
+        </div>
+
+        {/* Update buyer preferences via command */}
+        <div className="rounded-2xl bg-white p-3.5 space-y-2.5">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900">
+            <Mic className="h-4 w-4 text-purple-700" />
+            Update preferences by voice command
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleCommandSubmit(voiceCommand)
+            }}
+            className="flex items-center gap-2"
+          >
+            <input
+              type="text"
+              value={voiceCommand}
+              onChange={(e) => setVoiceCommand(e.target.value)}
+              placeholder="e.g. Priya wants 2 BHK under 80 lakh"
+              aria-label="Update buyer preferences by voice command"
+              className="min-h-11 flex-1 rounded-full border border-neutral-300 px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+            />
+            <button
+              type="submit"
+              aria-label="Apply buyer preference command"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </form>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                handleCommandSubmit('Priya wants 2 BHK under 80 lakh, any parking.')
+              }
+              className="rounded-full bg-[#F5F5F7] px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-200"
+            >
+              &ldquo;2 BHK under 80L, any parking&rdquo;
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handleCommandSubmit('Priya wants 3 BHK under 1 crore, covered parking.')
+              }
+              className="rounded-full bg-[#F5F5F7] px-3 py-1.5 text-sm font-medium text-neutral-800 hover:bg-neutral-200"
+            >
+              &ldquo;3 BHK, ₹1Cr, covered&rdquo;
+            </button>
+          </div>
+
+          {feedback && (
+            <p className="text-sm font-semibold text-teal-700">{feedback}</p>
+          )}
         </div>
 
         <button

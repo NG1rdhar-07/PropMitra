@@ -118,25 +118,15 @@ export function MatchView({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] p-3.5">
-        <div>
-          <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
-          <p className="text-sm text-neutral-600">
-            {buyer.bhk} BHK ·{' '}
-            {buyer.budgetMinLakhs === 0
-              ? `Up to ₹${buyer.budgetMaxLakhs}L`
-              : `₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`}{' '}
-            · {buyer.parking}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleRunEchoMatch}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800 shrink-0"
-        >
-          <Sparkles className="h-4 w-4 text-amber-400" />
-          Ask Echo
-        </button>
+      <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3">
+        <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
+        <p className="text-sm text-neutral-600">
+          {buyer.bhk} BHK ·{' '}
+          {buyer.budgetMinLakhs === 0
+            ? `Up to ₹${buyer.budgetMaxLakhs}L`
+            : `₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`}{' '}
+          · {buyer.parking}
+        </p>
       </div>
 
       {/* Sub-view Switcher */}
