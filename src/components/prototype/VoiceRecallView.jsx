@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Mic, Send, Volume2 } from 'lucide-react'
 import { VOICE_QA_PRESETS } from '../../data/sampleData'
 import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
+import { DURATION, EASE_OUT, SPRING_INTERACTIVE } from '../../motion/tokens'
 
 export function VoiceRecallView({
   onVoiceInput,
@@ -11,7 +13,9 @@ export function VoiceRecallView({
   onOpenPropertyById,
   onOpenMatchesTab,
 }) {
+  const prefersReduced = useReducedMotion()
   const [customInput, setCustomInput] = useState('')
+  const [typedWordsCount, setTypedWordsCount] = useState(0)
 
   const triggerSimulatedFallback = useCallback(() => {
     const idx = activeEcho
@@ -27,6 +31,27 @@ export function VoiceRecallView({
   })
 
   const activeListening = micRecording || isListening
+  const promptWords = activeEcho?.prompt ? activeEcho.prompt.split(' ') : []
+
+  // Word-by-word transcript typing effect when Echo responds
+  useEffect(() => {
+    if (!hasSpokenOnce || !activeEcho?.prompt) return
+    if (prefersReduced) {
+      setTypedWordsCount(promptWords.length)
+      return
+    }
+    setTypedWordsCount(1)
+    const interval = setInterval(() => {
+      setTypedWordsCount((c) => {
+        if (c >= promptWords.length) {
+          clearInterval(interval)
+          return c
+        }
+        return c + 1
+      })
+    }, 65)
+    return () => clearInterval(interval)
+  }, [hasSpokenOnce, activeEcho?.prompt, promptWords.length, prefersReduced])
 
   function handleCustomSubmit(e) {
     e.preventDefault()
@@ -36,36 +61,44 @@ export function VoiceRecallView({
   }
 
   return (
-    <div className="view-enter space-y-4">
-      {/* Only Tap Mic Card */}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: DURATION.base, ease: EASE_OUT }}
+      className="space-y-4"
+    >
+      {/* Only Tap Mic Card with Live Waveform */}
       <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-6 text-center">
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.94 }}
+          transition={SPRING_INTERACTIVE}
           onClick={startListening}
           aria-label="Tap mic to speak to Echo"
-          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-all ${
+          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-colors ${
             activeListening
-              ? 'bg-purple-900 text-white scale-105 ring-4 ring-purple-300'
-              : 'bg-purple-700 text-white hover:bg-purple-800 active:scale-95'
+              ? 'bg-purple-900 text-white ring-4 ring-purple-300'
+              : 'bg-purple-700 text-white hover:bg-purple-800'
           }`}
         >
           {activeListening ? (
             <div className="flex items-center gap-1 h-5">
-              {[0, 1, 2].map((bar) => (
+              {[0, 1, 2, 3].map((bar) => (
                 <span
                   key={bar}
                   className="echo-bar w-1 h-4 rounded-full bg-white"
-                  style={{ animationDelay: `${bar * 100}ms` }}
+                  style={{ animationDelay: `${bar * 90}ms` }}
                 />
               ))}
             </div>
           ) : (
             <Mic className="h-7 w-7" />
           )}
-        </button>
+        </motion.button>
 
         <p className="mt-3 text-base font-bold text-neutral-950">
-          {micRecording ? 'Listening...' : isListening ? 'Processing...' : 'Tap Mic'}
+          {micRecording ? 'Listening...' : isListening ? 'Thinking...' : 'Tap Mic'}
         </p>
 
         {speechStatus && (
@@ -74,59 +107,101 @@ export function VoiceRecallView({
       </div>
 
       {/* Only Say or Type Input */}
-      <form onSubmit={handleCustomSubmit} className="flex items-center gap-2">
+      <form onSubmit={handleCustomSubmit} className="flex items-center gap-2 min-w-0">
         <input
           type="text"
           value={customInput}
           onChange={(e) => setCustomInput(e.target.value)}
           placeholder="Say or type..."
           aria-label="Say or type a command or question"
-          className="min-h-12 flex-1 rounded-full border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+          className="min-h-12 min-w-0 flex-1 rounded-full border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
         />
-        <button
+        <motion.button
           type="submit"
+          whileTap={{ scale: 0.95 }}
+          transition={SPRING_INTERACTIVE}
           aria-label="Send voice input"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800 active:scale-95 transition-all"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
         >
           <Send className="h-4 w-4" />
-        </button>
+        </motion.button>
       </form>
 
-      {/* Compact Reply Card (shown once a command or question is run) */}
-      {hasSpokenOnce && activeEcho && (
-        <div className="view-enter rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5">
-          <p className="text-sm font-medium text-neutral-700">&ldquo;{activeEcho.prompt}&rdquo;</p>
+      {/* Thinking pulse -> Word-by-word transcript + Soft Speaking Indicator */}
+      <AnimatePresence mode="wait">
+        {isListening && (
+          <motion.div
+            key="thinking-pulse"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+            className="rounded-[24px] bg-[#F5F5F7] p-4 text-center text-sm font-semibold text-neutral-700"
+          >
+            <motion.span
+              animate={prefersReduced ? {} : { opacity: [0.45, 1, 0.45] }}
+              transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              Thinking...
+            </motion.span>
+          </motion.div>
+        )}
 
-          <div className="flex items-start gap-2 rounded-2xl bg-white p-3.5">
-            <Volume2 className="h-4 w-4 text-purple-700 shrink-0 mt-1" />
-            <p className="text-base font-semibold text-neutral-950 leading-snug">
-              &ldquo;{activeEcho.spokenReply}&rdquo;
+        {!isListening && hasSpokenOnce && activeEcho && (
+          <motion.div
+            key={activeEcho.prompt}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5"
+          >
+            <p className="text-sm font-medium text-neutral-700">
+              &ldquo;{promptWords.slice(0, typedWordsCount).join(' ')}&rdquo;
             </p>
-          </div>
 
-          {activeEcho.propertyId && (
-            <button
-              type="button"
-              onClick={() => onOpenPropertyById(activeEcho.propertyId)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800"
+            <motion.div
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: DURATION.base, delay: 0.15, ease: EASE_OUT }}
+              className="flex items-start gap-2.5 rounded-2xl bg-white p-3.5"
             >
-              Open report
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
+              <motion.span
+                animate={prefersReduced ? {} : { scale: [1, 1.18, 1] }}
+                transition={{ duration: 1.4, repeat: 2, ease: 'easeInOut' }}
+                className="mt-1 shrink-0 text-purple-700"
+              >
+                <Volume2 className="h-4 w-4" />
+              </motion.span>
+              <p className="text-base font-semibold text-neutral-950 leading-snug">
+                &ldquo;{activeEcho.spokenReply}&rdquo;
+              </p>
+            </motion.div>
 
-          {activeEcho.opensTab === 'matches' && (
-            <button
-              type="button"
-              onClick={onOpenMatchesTab}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800"
-            >
-              View matches
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+            {activeEcho.propertyId && (
+              <button
+                type="button"
+                onClick={() => onOpenPropertyById(activeEcho.propertyId)}
+                className="btn-sheen inline-flex min-h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                Open report
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+
+            {activeEcho.opensTab === 'matches' && (
+              <button
+                type="button"
+                onClick={onOpenMatchesTab}
+                className="btn-sheen inline-flex min-h-11 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                View matches
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
   )
 }

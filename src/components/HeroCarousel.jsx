@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { DURATION, EASE_OUT, SPRING_INTERACTIVE } from '../motion/tokens'
 
 const SLIDES = [
   { id: 'front', src: '/assets/dash-echo-front.png', label: 'Front View' },
@@ -8,77 +10,76 @@ const SLIDES = [
 ]
 
 export function HeroCarousel() {
-  const trackRef = useRef(null)
+  const prefersReduced = useReducedMotion()
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
+  const touchStartX = useRef(null)
 
   useEffect(() => {
     if (paused) return
     const timer = setInterval(() => {
-      setActiveIndex((prev) => {
-        const next = (prev + 1) % SLIDES.length
-        if (trackRef.current) {
-          trackRef.current.scrollTo({
-            left: next * trackRef.current.clientWidth,
-            behavior: 'smooth',
-          })
-        }
-        return next
-      })
+      setActiveIndex((prev) => (prev + 1) % SLIDES.length)
     }, 4500)
     return () => clearInterval(timer)
   }, [paused])
 
-  function goToSlide(idx) {
-    setActiveIndex(idx)
-    if (trackRef.current) {
-      trackRef.current.scrollTo({
-        left: idx * trackRef.current.clientWidth,
-        behavior: 'smooth',
-      })
-    }
+  function handleTouchStart(e) {
+    setPaused(true)
+    touchStartX.current = e.touches[0].clientX
   }
 
-  function handleScroll() {
-    const el = trackRef.current
-    if (!el || el.clientWidth === 0) return
-    const idx = Math.round(el.scrollLeft / el.clientWidth)
-    if (idx !== activeIndex && idx >= 0 && idx < SLIDES.length) {
-      setActiveIndex(idx)
+  function handleTouchEnd(e) {
+    if (touchStartX.current !== null) {
+      const diff = touchStartX.current - e.changedTouches[0].clientX
+      if (diff > 40) setActiveIndex((i) => (i + 1) % SLIDES.length)
+      else if (diff < -40) setActiveIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length)
     }
+    touchStartX.current = null
+    setPaused(false)
   }
+
+  const activeSlide = SLIDES[activeIndex]
 
   return (
     <div
-      className="w-full min-w-0"
+      className="w-full min-w-0 select-none"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onTouchStart={() => setPaused(true)}
-      onTouchEnd={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
     >
-      {/* Pure Spectacle Image Carousel (No text inside images) */}
+      {/* Crossfade + Scale (1.04 -> 1) + Subtle Slow Float */}
       <div
-        ref={trackRef}
-        onScroll={handleScroll}
-        className="flex w-full overflow-x-auto snap-x snap-mandatory no-scrollbar rounded-[24px] border border-neutral-200 bg-white"
+        className="relative flex h-[228px] w-full items-center justify-center overflow-hidden rounded-[24px] border border-neutral-200 bg-white px-6 py-4"
         aria-roledescription="carousel"
         aria-label="Dash Echo Smart Glasses views"
       >
-        {SLIDES.map((slide) => (
-          <div key={slide.id} className="w-full shrink-0 snap-center">
-            <div className="flex h-[228px] w-full items-center justify-center bg-white px-6 py-4">
-              <img
-                src={slide.src}
-                alt={`Dash Echo Smart Glasses — ${slide.label}`}
-                className="max-h-[188px] w-auto object-contain"
-                draggable={false}
-              />
-            </div>
-          </div>
-        ))}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeSlide.id}
+            initial={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
+            animate={prefersReduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0, scale: 0.98 }}
+            transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            className="flex items-center justify-center w-full h-full"
+          >
+            <motion.img
+              src={activeSlide.src}
+              alt={`Dash Echo Smart Glasses — ${activeSlide.label}`}
+              animate={prefersReduced ? {} : { y: [0, -5, 0] }}
+              transition={
+                prefersReduced
+                  ? {}
+                  : { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+              }
+              className="max-h-[188px] w-auto object-contain"
+              draggable={false}
+            />
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Thumbnail Strip Underneath */}
+      {/* Thumbnail Strip Underneath with Animated Active Ring */}
       <div
         className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
         role="tablist"
@@ -90,15 +91,20 @@ export function HeroCarousel() {
             <button
               key={slide.id}
               type="button"
-              onClick={() => goToSlide(idx)}
+              onClick={() => setActiveIndex(idx)}
               aria-label={`Slide ${idx + 1}: ${slide.label}`}
               aria-selected={isActive}
-              className={`shrink-0 h-12 w-16 rounded-xl overflow-hidden border transition-all duration-300 flex items-center justify-center p-1 bg-white ${
-                isActive
-                  ? 'border-neutral-950 ring-2 ring-neutral-950 scale-[1.03]'
-                  : 'border-neutral-200 opacity-70 hover:opacity-100'
+              className={`relative shrink-0 h-12 w-16 rounded-xl flex items-center justify-center p-1 bg-white border transition-opacity ${
+                isActive ? 'border-transparent opacity-100' : 'border-neutral-200 opacity-70 hover:opacity-100'
               }`}
             >
+              {isActive && (
+                <motion.span
+                  layoutId="heroActiveThumb"
+                  transition={SPRING_INTERACTIVE}
+                  className="pointer-events-none absolute inset-0 rounded-xl border-2 border-neutral-950"
+                />
+              )}
               <img
                 src={slide.src}
                 alt={slide.label}

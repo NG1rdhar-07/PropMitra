@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Columns3,
   MessageSquare,
   Send,
   XCircle,
 } from 'lucide-react'
+import {
+  DURATION,
+  EASE_OUT,
+  SPRING_INTERACTIVE,
+  staggerContainerVariant,
+  staggerItemVariant,
+} from '../../motion/tokens'
 
 function evaluatePropertyForBuyer(property, buyer) {
   const reasons = []
@@ -37,7 +46,11 @@ function evaluatePropertyForBuyer(property, buyer) {
     mismatches.push(`${property.parking} parking (requested ${buyer.parking})`)
   }
 
-  if (property.notes && property.notes.toLowerCase().includes('natural light') && buyer.lightPreference.toLowerCase().includes('light')) {
+  if (
+    property.notes &&
+    property.notes.toLowerCase().includes('natural light') &&
+    buyer.lightPreference.toLowerCase().includes('light')
+  ) {
     reasons.push('Buyer noted good natural light and balcony')
   }
 
@@ -60,15 +73,55 @@ function evaluatePropertyForBuyer(property, buyer) {
 
   let status = 'strong'
   let label = 'Strong match'
+  let score = 95
   if (mismatches.length >= 2 || property.bhk !== buyer.bhk) {
     status = 'none'
     label = 'Not a match'
+    score = 30
   } else if (mismatches.length > 0 || missing.length > 0) {
     status = 'partial'
     label = 'Partial match'
+    score = 65
   }
 
-  return { status, label, reasons, mismatches, missing }
+  return { status, label, score, reasons, mismatches, missing }
+}
+
+function MatchScoreRing({ score, status }) {
+  const prefersReduced = useReducedMotion()
+  const radius = 15
+  const circumference = 2 * Math.PI * radius
+  const strokeColor =
+    status === 'strong' ? '#0F766E' : status === 'partial' ? '#525252' : '#A3A3A3'
+
+  return (
+    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center" aria-label={`Match score ${score}%`}>
+      <svg viewBox="0 0 38 38" className="h-10 w-10 -rotate-90">
+        <circle
+          cx="19"
+          cy="19"
+          r={radius}
+          fill="none"
+          stroke="#E5E5E5"
+          strokeWidth="3.5"
+        />
+        <motion.circle
+          cx="19"
+          cy="19"
+          r={radius}
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: prefersReduced ? circumference * (1 - score / 100) : circumference }}
+          animate={{ strokeDashoffset: circumference * (1 - score / 100) }}
+          transition={{ duration: DURATION.slow, ease: EASE_OUT }}
+        />
+      </svg>
+      <span className="absolute text-sm font-bold text-neutral-900">{score}</span>
+    </div>
+  )
 }
 
 const STATUS_ORDER = { strong: 0, partial: 1, none: 2 }
@@ -79,7 +132,9 @@ export function MatchView({
   subView,
   setSubView,
   onOpenProperty,
+  autoSentTrigger,
 }) {
+  const prefersReduced = useReducedMotion()
   const [whatsappSent, setWhatsappSent] = useState(false)
 
   const ranked = useMemo(() => {
@@ -109,9 +164,32 @@ export function MatchView({
 
   const [whatsappDraft, setWhatsappDraft] = useState(defaultDraft)
 
+  // Typing-in reveal when switching to Compare & Draft
   useEffect(() => {
-    setWhatsappDraft(defaultDraft)
-  }, [defaultDraft])
+    if (subView !== 'compare' || prefersReduced) {
+      setWhatsappDraft(defaultDraft)
+      return
+    }
+    setWhatsappDraft('')
+    let idx = 0
+    const step = Math.max(4, Math.ceil(defaultDraft.length / 26))
+    const timer = setInterval(() => {
+      idx += step
+      if (idx >= defaultDraft.length) {
+        setWhatsappDraft(defaultDraft)
+        clearInterval(timer)
+      } else {
+        setWhatsappDraft(defaultDraft.slice(0, idx))
+      }
+    }, 28)
+    return () => clearInterval(timer)
+  }, [defaultDraft, subView, prefersReduced])
+
+  useEffect(() => {
+    if (autoSentTrigger) {
+      setWhatsappSent(true)
+    }
+  }, [autoSentTrigger])
 
   function handleSendSimulated() {
     setWhatsappSent(true)
@@ -119,7 +197,13 @@ export function MatchView({
   }
 
   return (
-    <div className="view-enter space-y-4">
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -8 }}
+      transition={{ duration: DURATION.base, ease: EASE_OUT }}
+      className="space-y-4"
+    >
       <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3">
         <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
         <p className="text-sm text-neutral-600">
@@ -128,9 +212,7 @@ export function MatchView({
             ? `Up to ₹${buyer.budgetMaxLakhs}L`
             : `₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`}{' '}
           · {buyer.parking}
-          {buyer.extraRequirements?.length
-            ? ` · ${buyer.extraRequirements.join(', ')}`
-            : ''}
+          {buyer.extraRequirements?.length ? ` · ${buyer.extraRequirements.join(', ')}` : ''}
         </p>
       </div>
 
@@ -159,7 +241,12 @@ export function MatchView({
 
       {/* Ranked Results */}
       {subView === 'ranked' && (
-        <div className="space-y-3">
+        <motion.div
+          variants={staggerContainerVariant}
+          initial="hidden"
+          animate="visible"
+          className="space-y-3"
+        >
           {ranked.map(({ property, evalResult }) => {
             const badgeStyle =
               evalResult.status === 'strong'
@@ -169,18 +256,22 @@ export function MatchView({
                 : 'bg-neutral-100 text-neutral-500'
 
             return (
-              <div
+              <motion.div
                 key={property.id}
+                variants={staggerItemVariant}
                 className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-2.5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenProperty(property)}
-                    className="text-left text-base font-bold text-neutral-950 hover:underline"
-                  >
-                    {property.name}
-                  </button>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <MatchScoreRing score={evalResult.score} status={evalResult.status} />
+                    <button
+                      type="button"
+                      onClick={() => onOpenProperty(property)}
+                      className="text-left text-base font-bold text-neutral-950 hover:underline truncate"
+                    >
+                      {property.name}
+                    </button>
+                  </div>
                   <span
                     className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${badgeStyle}`}
                   >
@@ -194,46 +285,70 @@ export function MatchView({
                 </p>
 
                 {evalResult.reasons.length > 0 && (
-                  <ul className="space-y-1">
+                  <motion.ul
+                    variants={staggerContainerVariant}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-1"
+                  >
                     {evalResult.reasons.map((reason, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-neutral-800">
+                      <motion.li
+                        key={i}
+                        variants={staggerItemVariant}
+                        className="flex items-start gap-2 text-sm text-neutral-800"
+                      >
                         <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-teal-700" />
                         <span>{reason}</span>
-                      </li>
+                      </motion.li>
                     ))}
-                  </ul>
+                  </motion.ul>
                 )}
 
                 {evalResult.mismatches.length > 0 && (
-                  <ul className="space-y-1">
+                  <motion.ul
+                    initial={prefersReduced ? {} : { scale: 1 }}
+                    animate={prefersReduced ? {} : { scale: [1, 1.015, 1] }}
+                    transition={{ duration: 0.5, delay: 0.25, ease: EASE_OUT }}
+                    className="space-y-1"
+                  >
                     {evalResult.mismatches.map((mismatch, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-rose-700">
                         <XCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
                         <span>{mismatch}</span>
                       </li>
                     ))}
-                  </ul>
+                  </motion.ul>
                 )}
 
                 {evalResult.missing.length > 0 && (
-                  <ul className="space-y-1">
+                  <motion.ul
+                    initial={prefersReduced ? {} : { scale: 1 }}
+                    animate={prefersReduced ? {} : { scale: [1, 1.015, 1] }}
+                    transition={{ duration: 0.5, delay: 0.3, ease: EASE_OUT }}
+                    className="space-y-1"
+                  >
                     {evalResult.missing.map((miss, i) => (
                       <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                         <span>{miss}</span>
                       </li>
                     ))}
-                  </ul>
+                  </motion.ul>
                 )}
-              </div>
+              </motion.div>
             )
           })}
-        </div>
+        </motion.div>
       )}
 
       {/* Side-by-side Comparison + Editable WhatsApp Draft */}
       {subView === 'compare' && (
-        <div className="space-y-4">
+        <motion.div
+          initial={{ opacity: 0, x: 14 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: DURATION.base, ease: EASE_OUT }}
+          className="space-y-4"
+        >
           <div className="rounded-[24px] bg-[#F5F5F7] p-4 overflow-x-auto">
             <p className="text-base font-bold text-neutral-950 mb-3">Side-by-side comparison</p>
             {comparableProperties.length === 0 ? (
@@ -312,23 +427,29 @@ export function MatchView({
               className="w-full rounded-2xl border border-neutral-200 bg-[#F5F5F7] p-3.5 text-sm text-neutral-900 leading-relaxed focus:border-neutral-950 focus:bg-white focus:outline-none"
             />
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.98 }}
+              transition={SPRING_INTERACTIVE}
               onClick={handleSendSimulated}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+              className="btn-sheen flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
             >
-              <Send className="h-4 w-4" />
-              Send WhatsApp (simulated)
-            </button>
+              {whatsappSent ? <Check className="h-4 w-4 text-teal-400" /> : <Send className="h-4 w-4" />}
+              {whatsappSent ? 'Sent (simulated)' : 'Send WhatsApp (simulated)'}
+            </motion.button>
 
             {whatsappSent && (
-              <p className="rounded-2xl bg-teal-50 border border-teal-200 px-4 py-3 text-sm font-semibold text-teal-900 text-center">
+              <motion.p
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-2xl bg-teal-50 border border-teal-200 px-4 py-3 text-sm font-semibold text-teal-900 text-center"
+              >
                 Simulated send complete — nothing leaves this page.
-              </p>
+              </motion.p>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   )
 }

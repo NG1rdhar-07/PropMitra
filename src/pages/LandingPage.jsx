@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  AnimatePresence,
+  motion,
+  useInView,
+  useReducedMotion,
+  useScroll,
+} from 'framer-motion'
+import {
   Camera,
   CheckCircle2,
   Columns3,
@@ -12,6 +19,16 @@ import {
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
 import { ProblemStorySection } from '../components/ProblemStorySection'
+import {
+  DURATION,
+  EASE_OUT,
+  SPRING_INTERACTIVE,
+  STAGGER,
+  VIEWPORT_ONCE,
+  fadeUpVariant,
+  staggerContainerVariant,
+  staggerItemVariant,
+} from '../motion/tokens'
 
 const ECHO_FEATURES = [
   { id: 'mics', icon: Mic, label: 'Noise-canceling mics' },
@@ -20,84 +37,100 @@ const ECHO_FEATURES = [
   { id: 'wake', icon: Sparkles, label: '“Hey Echo” wake word' },
 ]
 
-function ScrollReveal({ children, className = '', delay = 0 }) {
-  const ref = useRef(null)
-  const [visible, setVisible] = useState(false)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.14 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <div
-      ref={ref}
-      style={{
-        transitionDelay: `${delay}ms`,
-        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      }}
-      className={`transition-all duration-700 ${
-        visible
-          ? 'opacity-100 translate-y-0 blur-0'
-          : 'opacity-0 translate-y-7 blur-[2px]'
-      } ${className}`}
-    >
-      {children}
-    </div>
-  )
-}
-
 function TypewriterText({ text }) {
   const ref = useRef(null)
-  const [started, setStarted] = useState(false)
-  const [charCount, setCharCount] = useState(0)
+  const prefersReduced = useReducedMotion()
+  const inView = useInView(ref, { once: true, amount: 0.35 })
+  const [charCount, setCharCount] = useState(prefersReduced ? text.length : 0)
 
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setStarted(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0.35 }
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!started || charCount >= text.length) return
+    if (prefersReduced) {
+      setCharCount(text.length)
+      return
+    }
+    if (!inView || charCount >= text.length) return
     const timer = setTimeout(() => {
       setCharCount((c) => c + 1)
     }, 45)
     return () => clearTimeout(timer)
-  }, [started, charCount, text])
+  }, [inView, charCount, text, prefersReduced])
+
+  const shownCount = prefersReduced ? text.length : charCount
 
   return (
     <p
       ref={ref}
       className="min-h-[76px] text-[28px] font-bold tracking-tight text-neutral-950 leading-tight"
     >
-      <span>{text.slice(0, charCount)}</span>
+      <span>{text.slice(0, shownCount)}</span>
       <span
         aria-hidden="true"
         className="typewriter-cursor inline-block ml-1 w-[3px] h-[0.9em] align-middle rounded-full bg-neutral-950"
       />
     </p>
+  )
+}
+
+function HowItWorksSection() {
+  const containerRef = useRef(null)
+  const prefersReduced = useReducedMotion()
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start 80%', 'end 65%'],
+  })
+
+  return (
+    <section ref={containerRef} className="py-10 border-t border-neutral-100">
+      <motion.h2
+        variants={fadeUpVariant}
+        initial="hidden"
+        whileInView="visible"
+        viewport={VIEWPORT_ONCE}
+        className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight"
+      >
+        How it works
+      </motion.h2>
+
+      <div className="relative mt-5 space-y-3">
+        {/* Connecting line drawing down as user scrolls */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-[39px] top-10 bottom-10 w-[2px] bg-neutral-200 overflow-hidden"
+        >
+          <motion.div
+            style={{
+              scaleY: prefersReduced ? 1 : scrollYProgress,
+              transformOrigin: 'top',
+            }}
+            className="h-full w-full bg-neutral-950"
+          />
+        </div>
+
+        {[
+          { icon: Camera, step: 'Capture', text: 'Snap photo and speak details' },
+          { icon: Mic, step: 'Recall', text: 'Ask Echo mid-conversation' },
+          { icon: Users, step: 'Match', text: 'Compare and draft WhatsApp' },
+        ].map(({ icon: Icon, step, text }, idx) => (
+          <motion.div
+            key={step}
+            variants={fadeUpVariant}
+            custom={idx * STAGGER}
+            initial="hidden"
+            whileInView="visible"
+            viewport={VIEWPORT_ONCE}
+            className="relative flex items-center gap-4 rounded-[24px] bg-[#F5F5F7] p-4"
+          >
+            <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-neutral-950 shadow-xs">
+              <Icon className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-base font-bold text-neutral-950">{step}</p>
+              <p className="text-sm text-neutral-600">{text}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -123,26 +156,49 @@ export function LandingPage({ onOpenBuyNow }) {
           <span className="text-base font-bold tracking-tight text-neutral-950">PropMitra</span>
           <Link
             to="/demo"
-            className="inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
+            className="btn-sheen inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 active:scale-[0.98] transition-all"
           >
             Live demo
           </Link>
         </header>
 
         <main className="px-5 pb-28">
-          {/* 1. First Screen */}
+          {/* 1. First Screen — Staggered Entrance */}
           <section ref={heroRef} className="pt-3 pb-7">
-            <HeroCarousel />
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: DURATION.base, ease: EASE_OUT }}
+            >
+              <HeroCarousel />
+            </motion.div>
 
-            <div className="mt-3.5 space-y-2.5">
-              <p className="text-base font-semibold text-neutral-600">Echo Glasses</p>
+            <motion.div
+              variants={staggerContainerVariant}
+              initial="hidden"
+              animate="visible"
+              className="mt-3.5 space-y-2.5"
+            >
+              <motion.p
+                variants={staggerItemVariant}
+                className="text-base font-semibold text-neutral-600"
+              >
+                Echo Glasses
+              </motion.p>
 
-              <p className="text-[28px] font-bold tracking-tight text-neutral-950 leading-none">
+              <motion.p
+                variants={staggerItemVariant}
+                className="text-[28px] font-bold tracking-tight text-neutral-950 leading-none"
+              >
                 From ₹14,999
-              </p>
+              </motion.p>
 
               {/* Four Clean Non-Clickable Feature Indicators */}
-              <ul className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1" aria-label="Dash Echo hardware features">
+              <motion.ul
+                variants={staggerItemVariant}
+                className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1"
+                aria-label="Dash Echo hardware features"
+              >
                 {ECHO_FEATURES.map((feat) => {
                   const Icon = feat.icon
                   return (
@@ -155,18 +211,20 @@ export function LandingPage({ onOpenBuyNow }) {
                     </li>
                   )
                 })}
-              </ul>
+              </motion.ul>
 
-              <div className="pt-1">
-                <button
+              <motion.div variants={staggerItemVariant} className="pt-1">
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.98 }}
+                  transition={SPRING_INTERACTIVE}
                   onClick={onOpenBuyNow}
-                  className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
+                  className="btn-sheen flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
                 >
                   Buy Now
-                </button>
-              </div>
-            </div>
+                </motion.button>
+              </motion.div>
+            </motion.div>
           </section>
 
           {/* 2. Typewriter Animation on Scroll */}
@@ -174,103 +232,104 @@ export function LandingPage({ onOpenBuyNow }) {
             <TypewriterText text="Capture every property. Find the right home for every buyer." />
           </section>
 
-          {/* 3. Problem-Statement Storytelling Section */}
+          {/* 3. Problem Scroll-Driven Story (Chapters 01 -> 04) */}
           <ProblemStorySection />
 
-          {/* 4. How It Works */}
+          {/* 4. How It Works (with Scroll-Drawn Line) */}
+          <HowItWorksSection />
+
+          {/* 5. Benefits (2x2 grid with soft stagger & press feedback) */}
           <section className="py-8 border-t border-neutral-100">
-            <ScrollReveal>
-              <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
-                How it works
-              </h2>
-            </ScrollReveal>
+            <motion.h2
+              variants={fadeUpVariant}
+              initial="hidden"
+              whileInView="visible"
+              viewport={VIEWPORT_ONCE}
+              className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight"
+            >
+              Why brokers use it
+            </motion.h2>
 
-            <div className="mt-4 space-y-3">
-              {[
-                { icon: Camera, step: 'Capture', text: 'Snap photo and speak details' },
-                { icon: Mic, step: 'Recall', text: 'Ask Echo mid-conversation' },
-                { icon: Users, step: 'Match', text: 'Compare and draft WhatsApp' },
-              ].map(({ icon: Icon, step, text }, idx) => (
-                <ScrollReveal key={step} delay={idx * 110}>
-                  <div className="flex items-center gap-4 rounded-[24px] bg-[#F5F5F7] p-4">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-neutral-950">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-base font-bold text-neutral-950">{step}</p>
-                      <p className="text-sm text-neutral-600">{text}</p>
-                    </div>
-                  </div>
-                </ScrollReveal>
-              ))}
-            </div>
-          </section>
-
-          {/* 5. Benefits (2x2 grid) */}
-          <section className="py-8 border-t border-neutral-100">
-            <ScrollReveal>
-              <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
-                Why brokers use it
-              </h2>
-            </ScrollReveal>
-
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <motion.div
+              variants={staggerContainerVariant}
+              initial="hidden"
+              whileInView="visible"
+              viewport={VIEWPORT_ONCE}
+              className="mt-4 grid grid-cols-2 gap-3"
+            >
               {[
                 { icon: Mic, text: 'Instant hands-free recall' },
                 { icon: Search, text: 'Missing info marked clearly' },
                 { icon: Columns3, text: 'Side-by-side buyer match' },
                 { icon: CheckCircle2, text: 'Works with your CRM' },
-              ].map(({ icon: Icon, text }, idx) => (
-                <ScrollReveal key={text} delay={idx * 90}>
-                  <div className="h-full rounded-[24px] bg-[#F5F5F7] p-4">
-                    <Icon className="h-5 w-5 text-neutral-950 mb-2.5" />
-                    <p className="text-sm font-semibold text-neutral-950 leading-snug">{text}</p>
-                  </div>
-                </ScrollReveal>
+              ].map(({ icon: Icon, text }) => (
+                <motion.div
+                  key={text}
+                  variants={staggerItemVariant}
+                  whileTap={{ scale: 0.98 }}
+                  transition={SPRING_INTERACTIVE}
+                  className="h-full rounded-[24px] bg-[#F5F5F7] p-4"
+                >
+                  <Icon className="h-5 w-5 text-neutral-950 mb-2.5" />
+                  <p className="text-sm font-semibold text-neutral-950 leading-snug">{text}</p>
+                </motion.div>
               ))}
-            </div>
+            </motion.div>
           </section>
 
           {/* 6. Final CTA */}
           <section className="py-8 border-t border-neutral-100 text-center space-y-3">
-            <ScrollReveal>
-              <button
+            <motion.div
+              variants={fadeUpVariant}
+              initial="hidden"
+              whileInView="visible"
+              viewport={VIEWPORT_ONCE}
+            >
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.98 }}
+                transition={SPRING_INTERACTIVE}
                 onClick={onOpenBuyNow}
-                className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
+                className="btn-sheen flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
               >
                 Buy Now
-              </button>
+              </motion.button>
               <p className="mt-2.5 text-sm text-neutral-500">
                 Simulated early-access flow, no payment collected.
               </p>
-            </ScrollReveal>
+            </motion.div>
           </section>
         </main>
       </div>
 
-      {/* Thin Sticky Bottom Bar after scrolling past first screen */}
-      <div
-        className={`fixed bottom-0 inset-x-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-md transition-all duration-300 ${
-          showStickyBar
-            ? 'translate-y-0 opacity-100 pointer-events-auto'
-            : 'translate-y-full opacity-0 pointer-events-none'
-        }`}
-      >
-        <div className="mx-auto flex w-full md:max-w-[480px] items-center justify-between gap-3 px-5 py-3">
-          <div>
-            <p className="text-base font-bold text-neutral-950 leading-tight">From ₹14,999</p>
-            <p className="text-sm text-neutral-500 leading-tight">Simulated · No payment</p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenBuyNow}
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
+      {/* Thin Sticky Bottom Bar — Springs Up After Scrolling Past First Screen */}
+      <AnimatePresence>
+        {showStickyBar && (
+          <motion.div
+            initial={{ y: '100%', opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: '100%', opacity: 0 }}
+            transition={SPRING_INTERACTIVE}
+            className="fixed bottom-0 inset-x-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-md"
           >
-            Buy Now
-          </button>
-        </div>
-      </div>
+            <div className="mx-auto flex w-full md:max-w-[480px] items-center justify-between gap-3 px-5 py-3">
+              <div>
+                <p className="text-base font-bold text-neutral-950 leading-tight">From ₹14,999</p>
+                <p className="text-sm text-neutral-500 leading-tight">Simulated · No payment</p>
+              </div>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.98 }}
+                transition={SPRING_INTERACTIVE}
+                onClick={onOpenBuyNow}
+                className="btn-sheen inline-flex min-h-12 items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+              >
+                Buy Now
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

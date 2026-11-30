@@ -1,14 +1,17 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   ArrowLeft,
   Car,
   Columns3,
   Home,
   Mic,
+  Play,
   RotateCcw,
   Search,
   Send,
+  Square,
   User,
   X,
 } from 'lucide-react'
@@ -24,6 +27,13 @@ import { BuyersView } from '../components/prototype/BuyersView'
 import { MatchView } from '../components/prototype/MatchView'
 import { parseSimulatedVoiceCommand } from '../utils/voiceCommandParser'
 import { useSpeechRecognition } from '../utils/useSpeechRecognition'
+import {
+  DURATION,
+  EASE_OUT,
+  SPRING_INTERACTIVE,
+  staggerContainerVariant,
+  staggerItemVariant,
+} from '../motion/tokens'
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
@@ -34,6 +44,7 @@ const FILTER_OPTIONS = [
 ]
 
 export function DemoPage() {
+  const prefersReduced = useReducedMotion()
   const [properties, setProperties] = useState(INITIAL_PROPERTIES)
   const [buyers, setBuyers] = useState(INITIAL_BUYERS)
   const [activeBuyerId, setActiveBuyerId] = useState(INITIAL_BUYERS[0].id)
@@ -50,7 +61,25 @@ export function DemoPage() {
   const [isListening, setIsListening] = useState(false)
   const [hasSpokenOnce, setHasSpokenOnce] = useState(false)
   const [activeEcho, setActiveEcho] = useState(null)
+
+  const [guidedPlaying, setGuidedPlaying] = useState(false)
+  const [guidedStepLabel, setGuidedStepLabel] = useState('')
+  const [autoSentTrigger, setAutoSentTrigger] = useState(0)
+
   const timerRef = useRef(null)
+  const guidedTimersRef = useRef([])
+
+  function clearGuidedTimers() {
+    guidedTimersRef.current.forEach((id) => clearTimeout(id))
+    guidedTimersRef.current = []
+  }
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      clearGuidedTimers()
+    }
+  }, [])
 
   const activeBuyer = useMemo(
     () => buyers.find((b) => b.id === activeBuyerId) || buyers[0],
@@ -81,7 +110,15 @@ export function DemoPage() {
     })
   }, [properties, searchQuery, activeFilter])
 
+  function stopGuidedDemo() {
+    clearGuidedTimers()
+    setGuidedPlaying(false)
+    setGuidedStepLabel('')
+    setIsListening(false)
+  }
+
   function handleReset() {
+    stopGuidedDemo()
     if (timerRef.current) clearTimeout(timerRef.current)
     setProperties(INITIAL_PROPERTIES)
     setBuyers(INITIAL_BUYERS)
@@ -173,7 +210,17 @@ export function DemoPage() {
       photoLabel: 'Sample property view',
       photoAccent: '#6D28D9',
       photoObservations: ['Open report and tap Add Details to capture site observations.'],
-      capturedPhotos: [],
+      capturedPhotos: [
+        {
+          id: `init-cap-${Date.now()}`,
+          photoType: 'balcony',
+          title: 'Sample · Initial Capture',
+          note: 'Property added to portfolio.',
+          accent: '#6D28D9',
+          aiObservation: 'Sample photo note: building exterior captured; inspect inside on site.',
+          time,
+        },
+      ],
       voiceTimeline: [{ time, text }],
       alerts: [],
       missingOrUnverified: [
@@ -206,6 +253,7 @@ export function DemoPage() {
   function handleVoiceInput(rawText) {
     const text = rawText.trim()
     if (!text) return
+    stopGuidedDemo()
     if (timerRef.current) clearTimeout(timerRef.current)
     setIsListening(true)
     setHasSpokenOnce(true)
@@ -320,8 +368,68 @@ export function DemoPage() {
   }
 
   function handleOpenProperty(property) {
+    stopGuidedDemo()
     setViewingPropertyId(property.id)
     setActiveTab('portfolio')
+  }
+
+  function startGuidedDemo() {
+    if (guidedPlaying) {
+      stopGuidedDemo()
+      return
+    }
+    handleReset()
+    setGuidedPlaying(true)
+
+    // 1. Capture new property & open report
+    setGuidedStepLabel('1/5 · Capture')
+    const added = createPropertyFromText('Sunview Enclave, 3 BHK, 84 lakh, covered')
+    setActiveTab('portfolio')
+    if (added) setViewingPropertyId(added.id)
+
+    // 2. Voice recall (Palm Residency ₹3,200)
+    guidedTimersRef.current.push(
+      setTimeout(() => {
+        setGuidedStepLabel('2/5 · Recall')
+        setViewingPropertyId(null)
+        setActiveTab('voice')
+        setHasSpokenOnce(true)
+        setIsListening(true)
+        guidedTimersRef.current.push(
+          setTimeout(() => {
+            setIsListening(false)
+            setActiveEcho(VOICE_QA_PRESETS[0])
+          }, 600)
+        )
+      }, 2400)
+    )
+
+    // 3. Matching
+    guidedTimersRef.current.push(
+      setTimeout(() => {
+        setGuidedStepLabel('3/5 · Match')
+        setActiveTab('matches')
+        setMatchSubView('ranked')
+      }, 5600)
+    )
+
+    // 4. Comparison & WhatsApp Draft typing
+    guidedTimersRef.current.push(
+      setTimeout(() => {
+        setGuidedStepLabel('4/5 · Compare & Draft')
+        setActiveTab('matches')
+        setMatchSubView('compare')
+      }, 8400)
+    )
+
+    // 5. Simulated Send Complete
+    guidedTimersRef.current.push(
+      setTimeout(() => {
+        setGuidedStepLabel('5/5 · Sent (simulated)')
+        setAutoSentTrigger((n) => n + 1)
+        setGuidedPlaying(false)
+      }, 11000)
+    )
   }
 
   const showPortfolioList = activeTab === 'portfolio' && !viewingProperty
@@ -359,246 +467,327 @@ export function DemoPage() {
 
         {/* Main Screen Body */}
         <main className="flex-1 px-5 pt-4 pb-28">
-          {/* PORTFOLIO LIST: Mic button to add new building + Search + Filters + Cards */}
-          {showPortfolioList && (
-            <div className="view-enter space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <h1 className="text-xl font-bold text-neutral-950">Portfolio</h1>
-                <button
-                  type="button"
-                  onClick={() => setShowAddByMic((v) => !v)}
-                  aria-label="Add new property by voice"
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 ${
-                    showAddByMic
-                      ? 'bg-purple-900 text-white'
-                      : 'bg-purple-700 text-white hover:bg-purple-800'
-                  }`}
-                >
-                  <Mic className="h-4 w-4" />
-                  Add Property
-                </button>
-              </div>
+          {/* Guided demo banner ONLY while actively running */}
+          <AnimatePresence>
+            {(guidedPlaying || guidedStepLabel) && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: DURATION.fast + 0.1, ease: EASE_OUT }}
+                className="mb-3 flex items-center justify-between gap-2 rounded-full border border-purple-200 bg-[#F5F3FF] px-4 py-2"
+              >
+                <span className="text-sm font-semibold text-purple-950 truncate">
+                  {guidedStepLabel}
+                </span>
+                {guidedPlaying && (
+                  <button
+                    type="button"
+                    onClick={stopGuidedDemo}
+                    className="inline-flex items-center gap-1 rounded-full bg-purple-700 px-3 py-1 text-sm font-semibold text-white shrink-0"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    Stop
+                  </button>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-              {/* Inline Mic / Input Panel to add new building right on Portfolio */}
-              {showAddByMic && (
-                <div className="view-enter rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <button
+          <AnimatePresence mode="wait">
+            {/* PORTFOLIO LIST */}
+            {showPortfolioList && (
+              <motion.div
+                key="tab-portfolio-list"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: DURATION.base, ease: EASE_OUT }}
+                className="space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h1 className="text-xl font-bold text-neutral-950">Portfolio</h1>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <motion.button
                       type="button"
-                      onClick={startPortfolioMic}
-                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white transition-colors ${
-                        portfolioMicListening ? 'bg-purple-900' : 'bg-purple-700 hover:bg-purple-800'
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_INTERACTIVE}
+                      onClick={startGuidedDemo}
+                      className="inline-flex min-h-10 items-center gap-1 rounded-full border border-neutral-300 bg-white px-3 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      Play guided demo
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_INTERACTIVE}
+                      onClick={() => setShowAddByMic((v) => !v)}
+                      aria-label="Add new property by voice"
+                      className={`inline-flex min-h-10 items-center gap-1 rounded-full px-3.5 text-sm font-semibold transition-colors ${
+                        showAddByMic
+                          ? 'bg-purple-900 text-white'
+                          : 'bg-purple-700 text-white hover:bg-purple-800'
                       }`}
                     >
                       <Mic className="h-4 w-4" />
-                      {portfolioMicListening ? 'Listening...' : 'Speak property details'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddByMic(false)}
-                      aria-label="Close add property panel"
-                      className="p-1 text-neutral-600 hover:text-neutral-950"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                      Add Property
+                    </motion.button>
                   </div>
-
-                  {portfolioSpeechStatus && (
-                    <p className="text-sm text-purple-900">{portfolioSpeechStatus}</p>
-                  )}
-
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      const added = createPropertyFromText(addBuildingInput)
-                      if (added) {
-                        setAddBuildingInput('')
-                        setShowAddByMic(false)
-                        setViewingPropertyId(added.id)
-                      }
-                    }}
-                    className="flex items-center gap-2 min-w-0"
-                  >
-                    <input
-                      type="text"
-                      value={addBuildingInput}
-                      onChange={(e) => setAddBuildingInput(e.target.value)}
-                      placeholder="e.g. Silver Oak, 3 BHK, 85 lakh, covered"
-                      aria-label="New property details"
-                      className="min-h-11 min-w-0 flex-1 rounded-full border border-purple-200 bg-white px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      aria-label="Save new property"
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
-                    >
-                      <Send className="h-4 w-4" />
-                    </button>
-                  </form>
                 </div>
-              )}
 
-              {/* Search Bar */}
-              <div className="relative">
-                <Search className="h-4 w-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search properties..."
-                  aria-label="Search saved properties"
-                  className="min-h-12 w-full rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
-                />
-              </div>
-
-              {/* Filter Chips */}
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
-                {FILTER_OPTIONS.map((filter) => {
-                  const isActive = activeFilter === filter.id
-                  return (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      onClick={() => setActiveFilter(filter.id)}
-                      className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
-                        isActive
-                          ? 'bg-neutral-950 text-white'
-                          : 'bg-[#F5F5F7] text-neutral-800 hover:bg-neutral-200'
-                      }`}
+                {/* Inline Mic / Input Panel to add new building right on Portfolio */}
+                <AnimatePresence>
+                  {showAddByMic && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: DURATION.base, ease: EASE_OUT }}
+                      className="overflow-hidden"
                     >
-                      {filter.label}
-                    </button>
-                  )
-                })}
-              </div>
+                      <div className="rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={startPortfolioMic}
+                            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white transition-colors ${
+                              portfolioMicListening
+                                ? 'bg-purple-900'
+                                : 'bg-purple-700 hover:bg-purple-800'
+                            }`}
+                          >
+                            <Mic className="h-4 w-4" />
+                            {portfolioMicListening ? 'Listening...' : 'Speak property details'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowAddByMic(false)}
+                            aria-label="Close add property panel"
+                            className="p-1 text-neutral-600 hover:text-neutral-950"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
 
-              {/* Property Cards */}
-              {filteredProperties.length === 0 ? (
-                <div className="rounded-[24px] bg-[#F5F5F7] p-6 text-center">
-                  <p className="text-base font-bold text-neutral-900">No matching properties</p>
-                  <p className="mt-1 text-sm text-neutral-600">
-                    Clear your search or switch filter chips.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredProperties.map((property) => (
-                    <button
-                      key={property.id}
-                      type="button"
-                      onClick={() => handleOpenProperty(property)}
-                      className="w-full text-left rounded-[24px] border border-neutral-200 bg-white p-4 hover:border-neutral-400 active:scale-[0.985] transition-all duration-200 space-y-3"
-                    >
-                      <SamplePropertyVisual property={property} className="h-32 w-full" />
+                        {portfolioSpeechStatus && (
+                          <p className="text-sm text-purple-900">{portfolioSpeechStatus}</p>
+                        )}
 
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-base font-bold text-neutral-950 leading-snug">
-                          {property.name}
-                        </h3>
-                        <span className="shrink-0 rounded-full bg-[#F5F5F7] px-3 py-1 text-sm font-bold text-neutral-950">
-                          {property.priceLabel}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-600">
-                        <span className="font-medium text-neutral-900">{property.bhk} BHK</span>
-                        <span
-                          className={
-                            property.maintenanceLabel === 'Not recorded'
-                              ? 'font-semibold text-amber-800'
-                              : ''
-                          }
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            const added = createPropertyFromText(addBuildingInput)
+                            if (added) {
+                              setAddBuildingInput('')
+                              setShowAddByMic(false)
+                              setViewingPropertyId(added.id)
+                            }
+                          }}
+                          className="flex items-center gap-2 min-w-0"
                         >
-                          Maint: {property.maintenanceLabel}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Car className="h-4 w-4" />
-                          {property.parking}
-                        </span>
+                          <input
+                            type="text"
+                            value={addBuildingInput}
+                            onChange={(e) => setAddBuildingInput(e.target.value)}
+                            placeholder="e.g. Silver Oak, 3 BHK, 85 lakh, covered"
+                            aria-label="New property details"
+                            className="min-h-11 min-w-0 flex-1 rounded-full border border-purple-200 bg-white px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            aria-label="Save new property"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
+                          >
+                            <Send className="h-4 w-4" />
+                          </button>
+                        </form>
                       </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
-                      <p className="text-sm text-neutral-600">{property.notes}</p>
-                    </button>
-                  ))}
+                {/* Search Bar */}
+                <div className="relative">
+                  <Search className="h-4 w-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search properties..."
+                    aria-label="Search saved properties"
+                    className="min-h-12 w-full rounded-full border border-neutral-300 bg-white pl-10 pr-4 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
+                  />
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* APARTMENT REPORT VIEW */}
-          {activeTab === 'portfolio' && viewingProperty && (
-            <PropertyReportView
-              key={viewingProperty.id}
-              property={viewingProperty}
-              onBack={() => setViewingPropertyId(null)}
-              onAddDetail={handleAddDetailToProperty}
-              onReportDownloaded={(prop) => {
-                const time = new Date().toLocaleTimeString([], {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })
-                setProperties((prev) =>
-                  prev.map((item) =>
-                    item.id === prop.id ? { ...item, reportTimestamp: time } : item
+                {/* Filter Chips */}
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                  {FILTER_OPTIONS.map((filter) => {
+                    const isActive = activeFilter === filter.id
+                    return (
+                      <button
+                        key={filter.id}
+                        type="button"
+                        onClick={() => setActiveFilter(filter.id)}
+                        className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+                          isActive
+                            ? 'bg-neutral-950 text-white'
+                            : 'bg-[#F5F5F7] text-neutral-800 hover:bg-neutral-200'
+                        }`}
+                      >
+                        {filter.label}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Property Cards Staggered */}
+                {filteredProperties.length === 0 ? (
+                  <div className="rounded-[24px] bg-[#F5F5F7] p-6 text-center">
+                    <p className="text-base font-bold text-neutral-900">No matching properties</p>
+                    <p className="mt-1 text-sm text-neutral-600">
+                      Clear your search or switch filter chips.
+                    </p>
+                  </div>
+                ) : (
+                  <motion.div
+                    variants={staggerContainerVariant}
+                    initial="hidden"
+                    animate="visible"
+                    className="space-y-3"
+                  >
+                    {filteredProperties.map((property) => (
+                      <motion.button
+                        key={property.id}
+                        variants={staggerItemVariant}
+                        whileTap={prefersReduced ? {} : { scale: 0.98 }}
+                        transition={SPRING_INTERACTIVE}
+                        type="button"
+                        onClick={() => handleOpenProperty(property)}
+                        className="w-full text-left rounded-[24px] border border-neutral-200 bg-white p-4 hover:border-neutral-400 transition-colors space-y-3"
+                      >
+                        <SamplePropertyVisual property={property} className="h-32 w-full" />
+
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="text-base font-bold text-neutral-950 leading-snug">
+                            {property.name}
+                          </h3>
+                          <span className="shrink-0 rounded-full bg-[#F5F5F7] px-3 py-1 text-sm font-bold text-neutral-950">
+                            {property.priceLabel}
+                          </span>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-600">
+                          <span className="font-medium text-neutral-900">{property.bhk} BHK</span>
+                          <span
+                            className={
+                              property.maintenanceLabel === 'Not recorded'
+                                ? 'font-semibold text-amber-800'
+                                : ''
+                            }
+                          >
+                            Maint: {property.maintenanceLabel}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Car className="h-4 w-4" />
+                            {property.parking}
+                          </span>
+                        </div>
+
+                        <p className="text-sm text-neutral-600">{property.notes}</p>
+                      </motion.button>
+                    ))}
+                  </motion.div>
+                )}
+              </motion.div>
+            )}
+
+            {/* APARTMENT REPORT VIEW */}
+            {activeTab === 'portfolio' && viewingProperty && (
+              <PropertyReportView
+                key={`report-${viewingProperty.id}`}
+                property={viewingProperty}
+                onBack={() => setViewingPropertyId(null)}
+                onAddDetail={handleAddDetailToProperty}
+                onReportDownloaded={(prop) => {
+                  const time = new Date().toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                  setProperties((prev) =>
+                    prev.map((item) =>
+                      item.id === prop.id ? { ...item, reportTimestamp: time } : item
+                    )
                   )
-                )
-              }}
-              onAskEcho={(prop) => {
-                setViewingPropertyId(null)
-                setActiveTab('voice')
-                handleVoiceInput(`Generate the property summary for ${prop.shortName}.`)
-              }}
-            />
-          )}
+                }}
+                onAskEcho={(prop) => {
+                  setViewingPropertyId(null)
+                  setActiveTab('voice')
+                  handleVoiceInput(`Generate the property summary for ${prop.shortName}.`)
+                }}
+              />
+            )}
 
-          {/* VOICE TAB */}
-          {activeTab === 'voice' && (
-            <VoiceRecallView
-              onVoiceInput={handleVoiceInput}
-              activeEcho={activeEcho}
-              isListening={isListening}
-              hasSpokenOnce={hasSpokenOnce}
-              onOpenPropertyById={(id) => {
-                const found = properties.find((p) => p.id === id)
-                if (found) handleOpenProperty(found)
-              }}
-              onOpenMatchesTab={() => setActiveTab('matches')}
-            />
-          )}
+            {/* VOICE TAB */}
+            {activeTab === 'voice' && (
+              <VoiceRecallView
+                key="tab-voice"
+                onVoiceInput={handleVoiceInput}
+                activeEcho={activeEcho}
+                isListening={isListening}
+                hasSpokenOnce={hasSpokenOnce}
+                onOpenPropertyById={(id) => {
+                  const found = properties.find((p) => p.id === id)
+                  if (found) handleOpenProperty(found)
+                }}
+                onOpenMatchesTab={() => setActiveTab('matches')}
+              />
+            )}
 
-          {/* BUYERS TAB */}
-          {activeTab === 'buyers' && (
-            <BuyersView
-              buyers={buyers}
-              activeBuyer={activeBuyer}
-              onSelectBuyer={(id) => setActiveBuyerId(id)}
-              onUpdateBuyer={handleUpdateBuyer}
-              onAddBuyer={handleAddBuyer}
-              onResetBuyers={(defaults) => {
-                setBuyers(defaults)
-                setActiveBuyerId(defaults[0].id)
-              }}
-              onVoicePreference={handleBuyerVoicePreference}
-              onFindMatches={() => {
-                setActiveTab('matches')
-                setMatchSubView('ranked')
-              }}
-            />
-          )}
+            {/* BUYERS TAB */}
+            {activeTab === 'buyers' && (
+              <motion.div
+                key="tab-buyers"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: DURATION.base, ease: EASE_OUT }}
+              >
+                <BuyersView
+                  buyers={buyers}
+                  activeBuyer={activeBuyer}
+                  onSelectBuyer={(id) => setActiveBuyerId(id)}
+                  onUpdateBuyer={handleUpdateBuyer}
+                  onAddBuyer={handleAddBuyer}
+                  onResetBuyers={(defaults) => {
+                    setBuyers(defaults)
+                    setActiveBuyerId(defaults[0].id)
+                  }}
+                  onVoicePreference={handleBuyerVoicePreference}
+                  onFindMatches={() => {
+                    setActiveTab('matches')
+                    setMatchSubView('ranked')
+                  }}
+                />
+              </motion.div>
+            )}
 
-          {/* MATCHES TAB */}
-          {activeTab === 'matches' && (
-            <MatchView
-              properties={properties}
-              buyer={activeBuyer}
-              subView={matchSubView}
-              setSubView={setMatchSubView}
-              onOpenProperty={handleOpenProperty}
-            />
-          )}
+            {/* MATCHES TAB */}
+            {activeTab === 'matches' && (
+              <MatchView
+                key="tab-matches"
+                properties={properties}
+                buyer={activeBuyer}
+                subView={matchSubView}
+                setSubView={setMatchSubView}
+                onOpenProperty={handleOpenProperty}
+                autoSentTrigger={autoSentTrigger}
+              />
+            )}
+          </AnimatePresence>
         </main>
 
-        {/* Native-App Fixed Bottom Tab Bar */}
+        {/* Native-App Fixed Bottom Tab Bar with Sliding Active Indicator */}
         <nav
           aria-label="PropMitra app tabs"
           className="fixed bottom-0 inset-x-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-md"
@@ -617,17 +806,25 @@ export function DemoPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => {
+                    stopGuidedDemo()
                     setActiveTab(tab.id)
                     if (tab.id !== 'portfolio') {
                       setViewingPropertyId(null)
                     }
                   }}
-                  className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm font-semibold transition-colors ${
-                    active ? 'text-neutral-950 bg-[#F5F5F7]' : 'text-neutral-500 hover:text-neutral-900'
+                  className={`relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm font-semibold transition-colors ${
+                    active ? 'text-neutral-950' : 'text-neutral-500 hover:text-neutral-900'
                   }`}
                 >
-                  <Icon className="h-5 w-5" />
-                  <span>{tab.label}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="demoBottomTabIndicator"
+                      transition={SPRING_INTERACTIVE}
+                      className="absolute inset-0 rounded-2xl bg-[#F5F5F7]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-5 w-5" />
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               )
             })}

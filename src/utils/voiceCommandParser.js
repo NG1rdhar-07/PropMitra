@@ -129,14 +129,34 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     }
   }
 
-  // 2. Buyer requirement updates (Priya, Rohan, or generic buyer update)
+  // 2. Recall presets (Section 7 questions checked before buyer/capture rules)
+  if (q.includes('maintenance') && q.includes('palm')) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[0], time }
+  }
+  if (q.includes('which') && q.includes('covered')) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[1], time }
+  }
+  if (q.includes('under') && q.includes('90') && !q.includes('priya') && !q.includes('rohan')) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[2], time }
+  }
+  if (q.includes('second property') || (q.includes('price') && q.includes('lakeview'))) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[3], time }
+  }
+  if (q.includes('summary') && q.includes('palm')) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[4], time }
+  }
+  if (q.includes('match') && q.includes('priya') && !/(change|update|modify|want|need)/i.test(q)) {
+    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[5], time }
+  }
+
+  // 3. Buyer requirement updates (Priya, Rohan, or explicit buyer requirement change)
   if (
     (q.includes('priya') ||
       q.includes('rohan') ||
       q.includes('requirement') ||
-      q.includes('park') ||
+      /\bpark\b/.test(q) ||
       q.includes('budget')) &&
-    /(change|update|modify|want|need|budget|bhk|parking|under|crore|lakh|suggest|best|park|balcony|gym|lift|metro|quiet|add)/i.test(
+    /(change|update|modify|want|need|budget|bhk|parking|under|crore|lakh|suggest|best|\bpark\b|balcony|gym|lift|metro|quiet|add)/i.test(
       q
     ) &&
     !/(visiting|new place|new building|add property|add building)/i.test(q)
@@ -186,7 +206,7 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     }
   }
 
-  // 3. Add a new building / property / site visit
+  // 4. Add a new building / property / site visit
   if (
     /(visiting|new place|new venue|new property|new building|add property|add building|add apartment|arrived at|location is|venue is)/i.test(
       q
@@ -213,26 +233,6 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
       parking,
       echoLine: `Added ${venue} to your portfolio.`,
     }
-  }
-
-  // 4. Recall presets
-  if (q.includes('maintenance') && q.includes('palm')) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[0], time }
-  }
-  if (q.includes('which') && q.includes('covered')) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[1], time }
-  }
-  if (q.includes('under') && q.includes('90')) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[2], time }
-  }
-  if (q.includes('second property') || (q.includes('price') && q.includes('lakeview'))) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[3], time }
-  }
-  if (q.includes('summary') && q.includes('palm')) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[4], time }
-  }
-  if (q.includes('match') && q.includes('priya')) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[5], time }
   }
 
   // 5. Capture photo + observation / defect note
