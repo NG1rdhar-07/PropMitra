@@ -1,20 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  AlertCircle,
   Camera,
   CheckCircle2,
   Columns3,
-  Layers,
-  MessageSquare,
   Mic,
   Search,
-  Smartphone,
   Sparkles,
   Users,
   Volume2,
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
+import { ProblemStorySection } from '../components/ProblemStorySection'
 
 const ECHO_FEATURES = [
   { id: 'mics', icon: Mic, label: 'Noise-canceling mics' },
@@ -177,35 +174,8 @@ export function LandingPage({ onOpenBuyNow }) {
             <TypewriterText text="Capture every property. Find the right home for every buyer." />
           </section>
 
-          {/* 3. Problem (Highlighted clearly as The Problem) */}
-          <section className="py-8 border-t border-neutral-100">
-            <ScrollReveal>
-              <div className="rounded-[24px] border border-amber-200 bg-amber-50/70 p-5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-200/80 px-3 py-1 text-sm font-bold text-amber-950">
-                  <AlertCircle className="h-4 w-4" />
-                  The Problem
-                </span>
-                <h2 className="mt-3 text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
-                  Brokers visit 5 homes a day, and forget key details.
-                </h2>
-              </div>
-            </ScrollReveal>
-
-            <div className="mt-4 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
-              {[
-                { icon: Layers, text: 'Price, maintenance & parking get mixed up' },
-                { icon: MessageSquare, text: 'Photos & notes stay buried in WhatsApp' },
-                { icon: Smartphone, text: 'Checking your phone breaks buyer trust' },
-              ].map(({ icon: Icon, text }, idx) => (
-                <ScrollReveal key={text} delay={idx * 110} className="shrink-0 snap-start">
-                  <div className="w-[220px] h-full rounded-[24px] bg-[#F5F5F7] p-5">
-                    <Icon className="h-6 w-6 text-neutral-950 mb-3" />
-                    <p className="text-base font-semibold text-neutral-950 leading-snug">{text}</p>
-                  </div>
-                </ScrollReveal>
-              ))}
-            </div>
-          </section>
+          {/* 3. Problem-Statement Storytelling Section */}
+          <ProblemStorySection />
 
           {/* 4. How It Works */}
           <section className="py-8 border-t border-neutral-100">
