@@ -137,15 +137,12 @@ export function LandingPage({ onOpenBuyNow }) {
           <section ref={heroRef} className="pt-3 pb-7">
             <HeroCarousel />
 
-            <div className="mt-3.5 space-y-3">
-              <p className="text-sm font-medium text-neutral-500">PropMitra × Dash Echo</p>
+            <div className="mt-3.5 space-y-2.5">
+              <p className="text-base font-semibold text-neutral-600">Echo Glasses</p>
 
-              <div className="flex items-baseline justify-between gap-2">
-                <h1 className="text-[34px] font-bold tracking-tight text-neutral-950 leading-none">
-                  PropMitra
-                </h1>
-                <p className="text-xl font-bold text-neutral-950 shrink-0">From ₹14,999</p>
-              </div>
+              <p className="text-[28px] font-bold tracking-tight text-neutral-950 leading-none">
+                From ₹14,999
+              </p>
 
               {/* Four Clean Non-Clickable Feature Indicators */}
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1" aria-label="Dash Echo hardware features">
