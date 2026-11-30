@@ -38,7 +38,11 @@ function evaluatePropertyForBuyer(property, buyer) {
   }
 
   if (property.priceLakhs >= buyer.budgetMinLakhs && property.priceLakhs <= buyer.budgetMaxLakhs) {
-    reasons.push(`${property.priceLabel} is within ₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`)
+    const budgetText =
+      buyer.budgetMinLakhs === 0
+        ? `within ₹${buyer.budgetMaxLakhs}L budget`
+        : `within ₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`
+    reasons.push(`${property.priceLabel} is ${budgetText}`)
   } else if (property.priceLakhs < buyer.budgetMinLakhs) {
     mismatches.push(`${property.priceLabel} is below ₹${buyer.budgetMinLakhs}L minimum`)
   } else {
@@ -118,7 +122,11 @@ export function MatchView({
         <div>
           <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
           <p className="text-sm text-neutral-600">
-            {buyer.bhk} BHK · ₹{buyer.budgetMinLakhs}L–₹{buyer.budgetMaxLakhs}L · {buyer.parking}
+            {buyer.bhk} BHK ·{' '}
+            {buyer.budgetMinLakhs === 0
+              ? `Up to ₹${buyer.budgetMaxLakhs}L`
+              : `₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`}{' '}
+            · {buyer.parking}
           </p>
         </div>
         <button

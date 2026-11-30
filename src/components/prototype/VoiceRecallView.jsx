@@ -51,24 +51,24 @@ export function VoiceRecallView({
   return (
     <div className="space-y-4">
       {/* Tap-to-ask Voice Hero */}
-      <div className="rounded-[24px] bg-neutral-950 p-5 text-center text-white">
+      <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-5 text-center text-neutral-950">
         <button
           type="button"
           onClick={handleMicTap}
           aria-label="Tap to simulate Hey Echo voice recall"
           className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-all ${
             isListening
-              ? 'bg-amber-400 text-neutral-950 scale-105 ring-4 ring-amber-400/30'
-              : 'bg-teal-700 text-white hover:bg-teal-600'
+              ? 'bg-purple-900 text-white scale-105 ring-4 ring-purple-300'
+              : 'bg-purple-700 text-white hover:bg-purple-800'
           }`}
         >
           <Mic className="h-7 w-7" />
         </button>
 
-        <p className="mt-3 text-base font-bold">
+        <p className="mt-3 text-base font-bold text-neutral-950">
           {isListening ? 'Listening (simulated)...' : 'Tap mic or pick a question'}
         </p>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-neutral-600">
           Prewritten Echo answers · No microphone permission needed
         </p>
       </div>

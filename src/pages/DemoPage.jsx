@@ -10,9 +10,11 @@ import {
   Play,
   RotateCcw,
   Search,
+  Send,
   Square,
   User,
   Volume2,
+  X,
 } from 'lucide-react'
 import {
   BUYER_PROFILE,
@@ -26,6 +28,7 @@ import { CaptureView } from '../components/prototype/CaptureView'
 import { VoiceRecallView } from '../components/prototype/VoiceRecallView'
 import { BuyersView } from '../components/prototype/BuyersView'
 import { MatchView } from '../components/prototype/MatchView'
+import { parseSimulatedVoiceCommand } from '../utils/voiceCommandParser'
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
@@ -34,18 +37,29 @@ const FILTER_OPTIONS = [
   { id: 'under90', label: 'Under ₹90L' },
 ]
 
+const QUICK_MIC_COMMANDS = [
+  "Hey Echo, I'm visiting a new place: Silver Oak, Block 2",
+  'Capture this wall. It looks broken and water is flowing.',
+  'There is a covered parking lot. Click an image.',
+  'The bathroom looks nice and well furnished. Take the image.',
+  'Please generate a report.',
+  'Priya wants 2 BHK under 80 lakh, any parking.',
+]
+
 export function DemoPage() {
   const [properties, setProperties] = useState(INITIAL_PROPERTIES)
   const [buyer, setBuyer] = useState(BUYER_PROFILE)
-  const [activeTab, setActiveTab] = useState('portfolio') // 'portfolio' | 'voice' | 'buyers' | 'matches'
+  const [activeTab, setActiveTab] = useState('portfolio')
   const [showCapture, setShowCapture] = useState(false)
   const [viewingPropertyId, setViewingPropertyId] = useState(null)
-  const [matchSubView, setMatchSubView] = useState('ranked') // 'ranked' | 'compare'
+  const [matchSubView, setMatchSubView] = useState('ranked')
 
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
 
   const [isListening, setIsListening] = useState(false)
+  const [micDrawerOpen, setMicDrawerOpen] = useState(false)
+  const [micInput, setMicInput] = useState('')
   const [activeVoicePreset, setActiveVoicePreset] = useState(VOICE_QA_PRESETS[0])
   const [echoCard, setEchoCard] = useState({
     brokerLine: 'Hey Echo, what was the maintenance at Palm Residency?',
@@ -64,11 +78,6 @@ export function DemoPage() {
   useEffect(() => {
     return () => clearGuidedTimers()
   }, [])
-
-  const alreadyCaptured = useMemo(
-    () => properties.some((p) => p.id === CAPTURED_SAMPLE_PROPERTY.id),
-    [properties]
-  )
 
   const viewingProperty = useMemo(
     () => properties.find((p) => p.id === viewingPropertyId) || null,
@@ -110,6 +119,8 @@ export function DemoPage() {
     setMatchSubView('ranked')
     setSearchQuery('')
     setActiveFilter('all')
+    setMicDrawerOpen(false)
+    setMicInput('')
     setActiveVoicePreset(VOICE_QA_PRESETS[0])
     setEchoCard({
       brokerLine: 'Hey Echo, what was the maintenance at Palm Residency?',
@@ -124,7 +135,7 @@ export function DemoPage() {
       setIsListening(false)
       setEchoCard({ brokerLine, echoLine })
       if (onComplete) onComplete()
-    }, 650)
+    }, 600)
     timersRef.current.push(t)
   }
 
@@ -146,6 +157,181 @@ export function DemoPage() {
     })
   }
 
+  function handleAddDetailToProperty(targetId, detail) {
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    setProperties((prev) =>
+      prev.map((p) => {
+        if (p.id !== targetId) return p
+        const nextPhotos = detail.attachPhoto
+          ? [
+              ...(p.capturedPhotos || []),
+              {
+                id: `det-${Date.now()}`,
+                photoType: detail.photoType || 'interior',
+                title: detail.title || 'Sample · Broker Snapshot',
+                note: detail.note,
+                accent: detail.accent || '#0F766E',
+                aiObservation: detail.aiObservation,
+                time,
+              },
+            ]
+          : p.capturedPhotos || []
+
+        const nextAlerts = detail.isIssue
+          ? [...(p.alerts || []), detail.note]
+          : p.alerts || []
+
+        const nextTimeline = [
+          ...(p.voiceTimeline || []),
+          { time, text: detail.brokerLine || detail.note },
+        ]
+
+        return {
+          ...p,
+          parking: detail.parkingUpdate || p.parking,
+          notes:
+            p.notes && !p.notes.includes(detail.note)
+              ? `${p.notes} · ${detail.note}`
+              : detail.note,
+          capturedPhotos: nextPhotos,
+          alerts: nextAlerts,
+          voiceTimeline: nextTimeline,
+        }
+      })
+    )
+    setEchoCard({
+      brokerLine: detail.brokerLine || detail.note,
+      echoLine: detail.isIssue
+        ? 'Added photo, voice note, and flagged alert in apartment report.'
+        : 'Added photo and detail to apartment report.',
+    })
+  }
+
+  function handleRunMicCommand(rawText) {
+    const text = rawText.trim()
+    if (!text) return
+    stopGuidedDemo()
+    const targetProperty = viewingProperty || properties[0]
+    const parsed = parseSimulatedVoiceCommand(text, targetProperty)
+
+    if (parsed.type === 'recall_preset') {
+      triggerEchoSpeech(parsed.preset.prompt, parsed.preset.spokenReply, () => {
+        setActiveVoicePreset(parsed.preset)
+        setActiveTab('voice')
+        setViewingPropertyId(null)
+      })
+      return
+    }
+
+    if (parsed.type === 'update_buyer') {
+      triggerEchoSpeech(parsed.brokerLine, parsed.echoLine, () => {
+        setBuyer((b) => ({ ...b, ...parsed.updates }))
+        setActiveTab('matches')
+        setMatchSubView('ranked')
+        setShowCapture(false)
+        setViewingPropertyId(null)
+      })
+      return
+    }
+
+    if (parsed.type === 'new_visit') {
+      const newVisitProp = {
+        id: `visit-${Date.now()}`,
+        name: parsed.venue,
+        shortName: parsed.venue.split(',')[0],
+        priceLakhs: parsed.priceLakhs,
+        priceLabel: parsed.priceLabel,
+        maintenanceMonthly: null,
+        maintenanceLabel: 'Not recorded',
+        bhk: parsed.bhk,
+        parking: 'Not recorded',
+        notes: 'Site visit started via Echo',
+        visitOrder: 'Just visited',
+        photoType: 'balcony',
+        photoLabel: 'Sample visit snapshot',
+        photoAccent: '#6D28D9',
+        photoObservations: ['No spot photos captured yet. Tap Add Details or use the Mic to snap.'],
+        capturedPhotos: [],
+        voiceTimeline: [{ time: parsed.time, text: parsed.brokerLine }],
+        alerts: [],
+        missingOrUnverified: [
+          'Monthly maintenance: Not recorded',
+          'Carpet / super built-up area: Not recorded',
+          'Legal title, RERA & structural condition: Not verified',
+        ],
+        matchStatus: 'partial',
+        matchLabel: 'Partial match',
+        matchReasons: [`${parsed.bhk} BHK`],
+        mismatches: [],
+        missingForMatch: ['Monthly maintenance: Not recorded'],
+      }
+      triggerEchoSpeech(parsed.brokerLine, parsed.echoLine, () => {
+        setProperties((prev) => [newVisitProp, ...prev])
+        setActiveTab('portfolio')
+        setShowCapture(false)
+        setViewingPropertyId(newVisitProp.id)
+      })
+      return
+    }
+
+    if (parsed.type === 'capture_observation') {
+      triggerEchoSpeech(parsed.brokerLine, parsed.echoLine, () => {
+        handleAddDetailToProperty(targetProperty.id, {
+          note: parsed.photo.note,
+          brokerLine: parsed.brokerLine,
+          attachPhoto: true,
+          photoType: parsed.photo.photoType,
+          title: parsed.photo.title,
+          accent: parsed.photo.accent,
+          isIssue: parsed.isIssue,
+          parkingUpdate: parsed.parkingUpdate,
+          aiObservation: parsed.photo.aiObservation,
+        })
+        setActiveTab('portfolio')
+        setShowCapture(false)
+        setViewingPropertyId(targetProperty.id)
+      })
+      return
+    }
+
+    if (parsed.type === 'add_note') {
+      triggerEchoSpeech(parsed.brokerLine, parsed.echoLine, () => {
+        handleAddDetailToProperty(targetProperty.id, {
+          note: parsed.note,
+          brokerLine: parsed.brokerLine,
+          attachPhoto: false,
+          isIssue: parsed.isIssue,
+        })
+        setActiveTab('portfolio')
+        setShowCapture(false)
+        setViewingPropertyId(targetProperty.id)
+      })
+      return
+    }
+
+    if (parsed.type === 'generate_report') {
+      triggerEchoSpeech(parsed.brokerLine, parsed.echoLine, () => {
+        setProperties((prev) =>
+          prev.map((p) =>
+            p.id === targetProperty.id
+              ? {
+                  ...p,
+                  reportTimestamp: parsed.time,
+                  voiceTimeline: [
+                    ...(p.voiceTimeline || []),
+                    { time: parsed.time, text: parsed.brokerLine },
+                  ],
+                }
+              : p
+          )
+        )
+        setActiveTab('portfolio')
+        setShowCapture(false)
+        setViewingPropertyId(targetProperty.id)
+      })
+    }
+  }
+
   function handleOpenProperty(property) {
     stopGuidedDemo()
     setShowCapture(false)
@@ -161,7 +347,6 @@ export function DemoPage() {
     handleReset()
     setGuidedPlaying(true)
 
-    // Step 1: Capture
     setGuidedStepLabel('1/5 · Capture')
     setActiveTab('portfolio')
     setShowCapture(true)
@@ -179,7 +364,6 @@ export function DemoPage() {
       }
     )
 
-    // Step 2: Voice Recall (Palm Residency ₹3,200)
     timersRef.current.push(
       setTimeout(() => {
         setGuidedStepLabel('2/5 · Recall')
@@ -192,7 +376,6 @@ export function DemoPage() {
       }, 3200)
     )
 
-    // Step 3: Buyer Match (Priya)
     timersRef.current.push(
       setTimeout(() => {
         setGuidedStepLabel('3/5 · Match')
@@ -205,7 +388,6 @@ export function DemoPage() {
       }, 6800)
     )
 
-    // Step 4: Comparison
     timersRef.current.push(
       setTimeout(() => {
         setGuidedStepLabel('4/5 · Compare')
@@ -214,7 +396,6 @@ export function DemoPage() {
       }, 10200)
     )
 
-    // Step 5: Complete
     timersRef.current.push(
       setTimeout(() => {
         setGuidedStepLabel('5/5 · WhatsApp draft ready')
@@ -224,8 +405,8 @@ export function DemoPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-white md:bg-[#F5F5F7] text-[#0A0A0A]">
-      <div className="mx-auto flex min-h-dvh w-full md:max-w-[480px] flex-col bg-white md:shadow-sm">
+    <div className="min-h-dvh bg-white md:bg-[#F5F5F7] text-[#0A0A0A] overflow-x-hidden">
+      <div className="mx-auto flex min-h-dvh w-full md:max-w-[480px] flex-col bg-white md:shadow-sm overflow-x-hidden">
         {/* Slim Native-App Top Bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1.5 border-b border-neutral-200 bg-white/95 px-3 backdrop-blur-md">
           <div className="flex items-center gap-1 shrink-0">
@@ -254,28 +435,39 @@ export function DemoPage() {
           </div>
         </header>
 
-        {/* Pinned Compact Echo Card (Clean Light Lavender Shade) */}
-        <div className="px-5 pt-3">
-          <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-4 text-neutral-950 space-y-2.5">
+        {/* Pinned Compact Echo Card (Clean Light Lavender + Clickable Mic) */}
+        <div className="px-5 pt-3 min-w-0 w-full">
+          <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-4 text-neutral-950 space-y-2.5 min-w-0">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {isListening ? (
-                  <div className="flex items-center gap-1 h-5" aria-label="Echo listening">
-                    {[0, 1, 2, 3, 4].map((bar) => (
-                      <span
-                        key={bar}
-                        className="echo-bar w-1 h-4 rounded-full bg-purple-600"
-                        style={{ animationDelay: `${bar * 100}ms` }}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <Mic className="h-4 w-4 text-purple-700 shrink-0" />
-                )}
-                <span className="text-sm font-semibold text-purple-950">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setMicDrawerOpen((v) => !v)}
+                  aria-label="Toggle simulated Echo microphone"
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all ${
+                    micDrawerOpen || isListening
+                      ? 'bg-purple-700 text-white ring-4 ring-purple-200'
+                      : 'bg-white text-purple-700 border border-purple-200 hover:bg-purple-50'
+                  }`}
+                >
+                  {isListening ? (
+                    <div className="flex items-center gap-0.5 h-4" aria-label="Echo listening">
+                      {[0, 1, 2].map((bar) => (
+                        <span
+                          key={bar}
+                          className="echo-bar w-1 h-3.5 rounded-full bg-white"
+                          style={{ animationDelay: `${bar * 100}ms` }}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </button>
+                <span className="text-sm font-semibold text-purple-950 truncate">
                   {isListening
                     ? 'Listening...'
-                    : guidedStepLabel || 'Dash Echo · Audio'}
+                    : guidedStepLabel || 'Tap mic to speak'}
                 </span>
               </div>
 
@@ -292,7 +484,7 @@ export function DemoPage() {
                 ) : (
                   <>
                     <Play className="h-3.5 w-3.5 fill-current" />
-                    Play guided demo
+                    Guided demo
                   </>
                 )}
               </button>
@@ -305,10 +497,67 @@ export function DemoPage() {
             <div className="flex items-start gap-2 rounded-2xl border border-purple-200/70 bg-white/90 px-3.5 py-2.5">
               <Volume2 className="h-4 w-4 text-purple-700 shrink-0 mt-0.5" />
               <p className="text-sm font-semibold text-purple-950 leading-snug">
-                <span className="text-neutral-600 font-normal">Echo (spoken aloud): </span>
+                <span className="text-neutral-600 font-normal">Echo (aloud): </span>
                 &ldquo;{echoCard.echoLine}&rdquo;
               </p>
             </div>
+
+            {/* Interactive Simulated Mic Command Drawer */}
+            {micDrawerOpen && (
+              <div className="pt-2 border-t border-purple-200/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-purple-950">
+                    Speak to Echo (simulated)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMicDrawerOpen(false)}
+                    aria-label="Close voice drawer"
+                    className="p-1 text-purple-700 hover:text-purple-950"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    handleRunMicCommand(micInput)
+                    setMicInput('')
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={micInput}
+                    onChange={(e) => setMicInput(e.target.value)}
+                    placeholder="Say: Capture wall, or Priya 2 BHK..."
+                    aria-label="Simulated voice command input"
+                    className="min-h-11 flex-1 rounded-full border border-purple-200 bg-white px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Run simulated voice command"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-purple-700 text-white hover:bg-purple-800"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
+
+                <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                  {QUICK_MIC_COMMANDS.map((cmd) => (
+                    <button
+                      key={cmd}
+                      type="button"
+                      onClick={() => handleRunMicCommand(cmd)}
+                      className="shrink-0 rounded-full border border-purple-200 bg-white px-3 py-1.5 text-sm font-medium text-purple-950 hover:bg-purple-50"
+                    >
+                      {cmd}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -329,6 +578,22 @@ export function DemoPage() {
             <PropertyReportView
               property={viewingProperty}
               onBack={() => setViewingPropertyId(null)}
+              onAddDetail={handleAddDetailToProperty}
+              onGenerateReportBanner={(prop) => {
+                const time = new Date().toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+                setProperties((prev) =>
+                  prev.map((item) =>
+                    item.id === prop.id ? { ...item, reportTimestamp: time } : item
+                  )
+                )
+                setEchoCard({
+                  brokerLine: `Hey Echo, generate the visit report for ${prop.shortName}.`,
+                  echoLine: `Visit report compiled at ${time} with ${prop.capturedPhotos?.length || 0} photos and saved in portfolio.`,
+                })
+              }}
               onAskEcho={(prop) => {
                 setViewingPropertyId(null)
                 setActiveTab('voice')

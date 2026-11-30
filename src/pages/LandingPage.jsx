@@ -31,7 +31,7 @@ const ECHO_FEATURES = [
   {
     id: 'audio',
     icon: Volume2,
-    label: 'Open-ear',
+    label: 'Audio',
     detail: 'Open-ear speakers read back maintenance & prices near the buyer.',
   },
   {
