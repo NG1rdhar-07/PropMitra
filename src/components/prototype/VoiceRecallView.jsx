@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Mic, Send, Sparkles, Volume2 } from 'lucide-react'
+import { ArrowRight, Mic, Send, Volume2 } from 'lucide-react'
 import { VOICE_QA_PRESETS } from '../../data/sampleData'
 
 function matchCustomQuery(rawText) {
@@ -17,37 +17,27 @@ function matchCustomQuery(rawText) {
     id: 'custom-fallback',
     prompt: rawText.trim(),
     spokenReply:
-      'That detail is not in the simulated sample data. Try asking about Palm Residency maintenance, covered parking, properties under ₹90 lakh, or Priya’s match.',
-    phoneTitle: 'Not in simulated sample data',
-    phoneDetail:
-      'Available topics: Palm Residency, Lakeview Heights, Cedar Grove, Green Valley, covered parking, under ₹90 lakh, or Priya.',
+      'Not in simulated sample data. Try Palm Residency maintenance, covered parking, under ₹90 lakh, or Priya.',
+    phoneTitle: 'Not in sample data',
+    phoneDetail: 'Try tapping one of the suggested broker questions above.',
     propertyId: null,
   }
 }
 
 export function VoiceRecallView({
-  onVoiceResult,
+  onVoiceTrigger,
+  activeResult,
+  isListening,
   onOpenPropertyById,
-  onOpenMatchTab,
+  onOpenMatchesTab,
 }) {
-  const [selectedPreset, setSelectedPreset] = useState(VOICE_QA_PRESETS[0])
-  const [isListening, setIsListening] = useState(false)
   const [customInput, setCustomInput] = useState('')
-
-  function triggerPreset(preset) {
-    setIsListening(true)
-    setTimeout(() => {
-      setIsListening(false)
-      setSelectedPreset(preset)
-      onVoiceResult(preset.prompt, preset.spokenReply)
-    }, 450)
-  }
+  const current = activeResult || VOICE_QA_PRESETS[0]
 
   function handleMicTap() {
-    // Cycles to the next preset when tapping the mic button
-    const currentIdx = VOICE_QA_PRESETS.findIndex((p) => p.id === selectedPreset?.id)
-    const nextPreset = VOICE_QA_PRESETS[(currentIdx + 1) % VOICE_QA_PRESETS.length]
-    triggerPreset(nextPreset)
+    const idx = VOICE_QA_PRESETS.findIndex((p) => p.id === current.id)
+    const next = VOICE_QA_PRESETS[(idx + 1) % VOICE_QA_PRESETS.length]
+    onVoiceTrigger(next)
   }
 
   function handleCustomSubmit(e) {
@@ -55,131 +45,117 @@ export function VoiceRecallView({
     const matched = matchCustomQuery(customInput)
     if (!matched) return
     setCustomInput('')
-    triggerPreset(matched)
+    onVoiceTrigger(matched)
   }
 
   return (
-    <div className="space-y-3">
-      {/* Mic Hero Card */}
-      <div className="rounded-2xl bg-slate-900 text-white p-4 text-center">
+    <div className="space-y-4">
+      {/* Tap-to-ask Voice Hero */}
+      <div className="rounded-[24px] bg-neutral-950 p-5 text-center text-white">
         <button
           type="button"
           onClick={handleMicTap}
-          aria-label="Simulate Echo voice recall"
-          className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full transition-all ${
+          aria-label="Tap to simulate Hey Echo voice recall"
+          className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full transition-all ${
             isListening
-              ? 'bg-amber-500 text-slate-950 scale-105 ring-4 ring-amber-400/30'
-              : 'bg-teal-600 text-white hover:bg-teal-500'
+              ? 'bg-amber-400 text-neutral-950 scale-105 ring-4 ring-amber-400/30'
+              : 'bg-teal-700 text-white hover:bg-teal-600'
           }`}
         >
-          <Mic className="h-6 w-6" />
+          <Mic className="h-7 w-7" />
         </button>
-        <p className="mt-2.5 text-xs font-semibold text-white">
-          {isListening ? 'Listening (simulated)...' : 'Tap mic or pick a question below'}
+
+        <p className="mt-3 text-base font-bold">
+          {isListening ? 'Listening (simulated)...' : 'Tap mic or pick a question'}
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-400">
-          No microphone permission needed · Prewritten deterministic replies
+        <p className="mt-1 text-sm text-neutral-400">
+          Prewritten Echo answers · No microphone permission needed
         </p>
       </div>
 
-      {/* Transcript & Reply Card */}
-      {selectedPreset && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-xs">
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-2.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Transcript
-            </span>
-            <p className="mt-0.5 text-xs font-medium text-slate-900">
-              &ldquo;{selectedPreset.prompt}&rdquo;
-            </p>
-          </div>
-
-          <div className="rounded-xl bg-teal-50/80 border border-teal-200 p-2.5">
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-teal-800">
-              <Volume2 className="h-3.5 w-3.5" />
-              <span>Echo spoken reply</span>
-            </div>
-            <p className="mt-0.5 text-xs font-semibold text-teal-950">
-              &ldquo;{selectedPreset.spokenReply}&rdquo;
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 p-2.5">
-            <p className="text-[11px] font-bold text-slate-900">
-              {selectedPreset.phoneTitle}
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-600 leading-relaxed">
-              {selectedPreset.phoneDetail}
-            </p>
-
-            {selectedPreset.propertyId && (
-              <button
-                type="button"
-                onClick={() => onOpenPropertyById(selectedPreset.propertyId)}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800"
-              >
-                Open full property report
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            )}
-
-            {selectedPreset.opensTab === 'match' && (
-              <button
-                type="button"
-                onClick={onOpenMatchTab}
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-800"
-              >
-                View Priya&rsquo;s ranked matches
-                <ArrowRight className="h-3 w-3" />
-              </button>
-            )}
-          </div>
+      {/* Active Result Card */}
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-3">
+        <div className="rounded-2xl bg-white p-3.5">
+          <p className="text-sm font-medium text-neutral-500">You asked</p>
+          <p className="mt-0.5 text-base font-semibold text-neutral-950">
+            &ldquo;{current.prompt}&rdquo;
+          </p>
         </div>
-      )}
 
-      {/* Suggested Questions */}
-      <div>
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 mb-1.5 px-0.5">
-          <Sparkles className="h-3.5 w-3.5 text-teal-700" />
-          <span>Suggested broker questions</span>
+        <div className="rounded-2xl bg-teal-900 p-3.5 text-white">
+          <p className="flex items-center gap-2 text-sm font-medium text-teal-200">
+            <Volume2 className="h-4 w-4" />
+            Echo (spoken aloud)
+          </p>
+          <p className="mt-0.5 text-base font-semibold">&ldquo;{current.spokenReply}&rdquo;</p>
         </div>
-        <div className="space-y-1.5">
-          {VOICE_QA_PRESETS.map((preset) => {
-            const active = selectedPreset?.id === preset.id
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => triggerPreset(preset)}
-                className={`w-full text-left rounded-xl border px-3 py-2 text-[11px] font-medium transition-colors ${
-                  active
-                    ? 'border-teal-600 bg-teal-50/70 text-teal-950'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                &ldquo;{preset.prompt}&rdquo;
-              </button>
-            )
-          })}
+
+        <div className="rounded-2xl bg-white p-3.5">
+          <p className="text-base font-bold text-neutral-950">{current.phoneTitle}</p>
+          <p className="mt-1 text-sm text-neutral-600">{current.phoneDetail}</p>
+
+          {current.propertyId && (
+            <button
+              type="button"
+              onClick={() => onOpenPropertyById(current.propertyId)}
+              className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800"
+            >
+              Open property report
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
+
+          {current.opensTab === 'matches' && (
+            <button
+              type="button"
+              onClick={onOpenMatchesTab}
+              className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800"
+            >
+              View Priya&rsquo;s matches
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Type a simulated question */}
-      <form onSubmit={handleCustomSubmit} className="flex items-center gap-1.5 pt-1">
+      {/* Tappable Suggested Questions */}
+      <div className="space-y-2">
+        <p className="text-base font-bold text-neutral-950">Suggested questions</p>
+        {VOICE_QA_PRESETS.map((preset) => {
+          const active = current.id === preset.id
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => onVoiceTrigger(preset)}
+              className={`min-h-12 w-full rounded-2xl border px-4 py-3 text-left text-sm font-medium transition-colors ${
+                active
+                  ? 'border-neutral-950 bg-[#F5F5F7] text-neutral-950 font-semibold'
+                  : 'border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-50'
+              }`}
+            >
+              &ldquo;{preset.prompt}&rdquo;
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Type Simulated Question */}
+      <form onSubmit={handleCustomSubmit} className="flex items-center gap-2">
         <input
           type="text"
           value={customInput}
           onChange={(e) => setCustomInput(e.target.value)}
-          placeholder="Or type a question (e.g. covered parking)..."
+          placeholder="Or type a question..."
           aria-label="Type a simulated voice question"
-          className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none"
+          className="min-h-12 flex-1 rounded-full border border-neutral-300 bg-white px-4 text-base text-neutral-950 placeholder:text-neutral-400 focus:border-neutral-950 focus:outline-none"
         />
         <button
           type="submit"
           aria-label="Send simulated question"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-slate-800"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
         >
-          <Send className="h-3.5 w-3.5" />
+          <Send className="h-4 w-4" />
         </button>
       </form>
     </div>

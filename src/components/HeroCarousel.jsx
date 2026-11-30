@@ -1,190 +1,234 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Columns3, Volume2 } from 'lucide-react'
+import { CheckCircle2, MessageSquare, Mic, Volume2 } from 'lucide-react'
 
 const SLIDES = [
   {
-    id: 'front',
-    type: 'photo',
-    src: '/assets/dash-echo-front.png',
-    label: 'Front View',
-    caption: 'Classic frame with dual noise-canceling mics & camera',
+    id: 'echo-hero',
+    thumbSrc: '/assets/dash-echo-angle.png',
+    thumbLabel: 'Echo',
+    render: () => (
+      <div className="flex h-[232px] w-full items-center justify-center bg-[#F5F5F7] px-6 py-4">
+        <img
+          src="/assets/dash-echo-angle.png"
+          alt="Dash Echo Smart Glasses"
+          className="max-h-[188px] w-auto object-contain"
+          draggable={false}
+        />
+      </div>
+    ),
   },
   {
-    id: 'angle',
-    type: 'photo',
-    src: '/assets/dash-echo-angle.png',
-    label: '3/4 Angle',
-    caption: 'Lightweight everyday fit for back-to-back site visits',
+    id: 'capture-slide',
+    thumbSrc: '/assets/dash-echo-front.png',
+    thumbLabel: 'Capture',
+    render: () => (
+      <div className="flex h-[232px] w-full flex-col justify-between bg-[#F5F5F7] p-5">
+        <div className="flex items-center gap-2.5 self-start rounded-2xl bg-neutral-950 px-4 py-2.5 text-white">
+          <Mic className="h-4 w-4 shrink-0 text-amber-400" />
+          <p className="text-sm font-medium leading-snug">
+            &ldquo;Hey Echo, add this property to my portfolio.&rdquo;
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-white p-3.5">
+          <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-xl bg-[#F5F5F7] text-sm font-semibold text-neutral-600">
+            Sample
+          </div>
+          <div className="min-w-0">
+            <p className="text-base font-bold text-neutral-950 truncate">Sunview Enclave</p>
+            <p className="text-sm text-neutral-600">3 BHK · ₹84 lakh · Covered</p>
+          </div>
+        </div>
+      </div>
+    ),
   },
   {
-    id: 'side',
-    type: 'photo',
-    src: '/assets/dash-echo-side.png',
-    label: 'Side Profile',
-    caption: 'Open-ear speakers keep you aware of your surroundings',
+    id: 'portfolio-slide',
+    thumbSrc: '/assets/dash-echo-side.png',
+    thumbLabel: 'Portfolio',
+    render: () => (
+      <div className="flex h-[232px] w-full flex-col justify-center gap-2.5 bg-[#F5F5F7] p-5">
+        <p className="text-sm font-semibold text-neutral-500">Phone Portfolio (Sample)</p>
+        {[
+          { name: 'Palm Residency, Tower B', meta: '₹92 lakh · ₹3,200/mo' },
+          { name: 'Lakeview Heights', meta: '₹88 lakh · ₹2,600/mo' },
+          { name: 'Cedar Grove', meta: '₹96 lakh · Not recorded' },
+        ].map((item) => (
+          <div
+            key={item.name}
+            className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5"
+          >
+            <span className="text-sm font-semibold text-neutral-950 truncate">{item.name}</span>
+            <span className="text-sm text-neutral-600 shrink-0">{item.meta}</span>
+          </div>
+        ))}
+      </div>
+    ),
   },
   {
-    id: 'back',
-    type: 'photo',
-    src: '/assets/dash-echo-back.png',
-    label: 'Temple Detail',
-    caption: 'Hands-free "Hey Echo" wake word—no screen on lenses',
+    id: 'recall-slide',
+    thumbSrc: '/assets/dash-echo-back.png',
+    thumbLabel: 'Recall',
+    render: () => (
+      <div className="flex h-[232px] w-full flex-col justify-center gap-3 bg-neutral-950 p-5 text-white">
+        <div className="flex items-start gap-2.5 rounded-2xl bg-white/10 px-4 py-3">
+          <Mic className="h-4 w-4 shrink-0 text-amber-400 mt-1" />
+          <p className="text-sm font-medium leading-snug">
+            &ldquo;What was the maintenance at Palm Residency?&rdquo;
+          </p>
+        </div>
+        <div className="flex items-start gap-2.5 rounded-2xl bg-teal-900/60 border border-teal-700/60 px-4 py-3">
+          <Volume2 className="h-4 w-4 shrink-0 text-teal-300 mt-1" />
+          <p className="text-sm font-semibold leading-snug text-teal-100">
+            &ldquo;₹3,200 per month, recorded during your first visit.&rdquo;
+          </p>
+        </div>
+      </div>
+    ),
   },
   {
-    id: 'recall-feature',
-    type: 'feature',
-    src: '/assets/dash-echo-angle.png',
-    label: 'Voice Recall',
-    icon: Volume2,
-    title: '“Hey Echo, what was the maintenance at Palm Residency?”',
-    caption: 'Echo (open-ear): “₹3,200/month, recorded during your first visit.”',
+    id: 'match-slide',
+    thumbSrc: null,
+    thumbLabel: 'Match',
+    render: () => (
+      <div className="flex h-[232px] w-full flex-col justify-center gap-3 bg-[#F5F5F7] p-5">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-semibold text-neutral-700">Buyer: Priya (3 BHK)</span>
+          <span className="rounded-full bg-teal-700 px-3 py-0.5 text-sm font-semibold text-white">
+            Strong match
+          </span>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-1.5">
+          <p className="text-base font-bold text-neutral-950">Palm Residency, Tower B</p>
+          <p className="flex items-center gap-2 text-sm text-neutral-700">
+            <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0" />
+            ₹92L in budget · Covered parking · Good light
+          </p>
+        </div>
+      </div>
+    ),
   },
   {
-    id: 'match-feature',
-    type: 'feature',
-    src: '/assets/dash-echo-front.png',
-    label: 'Buyer Match',
-    icon: Columns3,
-    title: 'Instant 3 BHK match for Priya on your phone.',
-    caption: 'Ranked results, missing-field flags & editable WhatsApp draft.',
+    id: 'whatsapp-slide',
+    thumbSrc: null,
+    thumbLabel: 'Follow-up',
+    render: () => (
+      <div className="flex h-[232px] w-full flex-col justify-center gap-3 bg-[#F5F5F7] p-5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-neutral-700">
+          <MessageSquare className="h-4 w-4 text-teal-700" />
+          <span>Editable WhatsApp Draft</span>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-1.5">
+          <p className="text-sm text-neutral-800 leading-snug">
+            Hi Priya, top 3 BHK picks: Palm Residency (₹92L, ₹3,200/mo), Cedar Grove (₹96L)...
+          </p>
+          <span className="inline-block rounded-full bg-neutral-950 px-3.5 py-1 text-sm font-semibold text-white">
+            Send (simulated)
+          </span>
+        </div>
+      </div>
+    ),
   },
 ]
 
 export function HeroCarousel() {
-  const [index, setIndex] = useState(0)
+  const trackRef = useRef(null)
+  const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const touchStartX = useRef(null)
 
   useEffect(() => {
     if (paused) return
     const timer = setInterval(() => {
-      setIndex((i) => (i + 1) % SLIDES.length)
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % SLIDES.length
+        if (trackRef.current) {
+          trackRef.current.scrollTo({
+            left: next * trackRef.current.clientWidth,
+            behavior: 'smooth',
+          })
+        }
+        return next
+      })
     }, 4500)
     return () => clearInterval(timer)
   }, [paused])
 
-  function prev() {
-    setIndex((i) => (i - 1 + SLIDES.length) % SLIDES.length)
-  }
-
-  function next() {
-    setIndex((i) => (i + 1) % SLIDES.length)
-  }
-
-  function handleTouchStart(e) {
-    setPaused(true)
-    touchStartX.current = e.touches[0].clientX
-  }
-
-  function handleTouchEnd(e) {
-    if (touchStartX.current !== null) {
-      const diff = touchStartX.current - e.changedTouches[0].clientX
-      if (diff > 40) next()
-      else if (diff < -40) prev()
+  function goToSlide(idx) {
+    setActiveIndex(idx)
+    if (trackRef.current) {
+      trackRef.current.scrollTo({
+        left: idx * trackRef.current.clientWidth,
+        behavior: 'smooth',
+      })
     }
-    touchStartX.current = null
-    setPaused(false)
+  }
+
+  function handleScroll() {
+    const el = trackRef.current
+    if (!el || el.clientWidth === 0) return
+    const idx = Math.round(el.scrollLeft / el.clientWidth)
+    if (idx !== activeIndex && idx >= 0 && idx < SLIDES.length) {
+      setActiveIndex(idx)
+    }
   }
 
   return (
     <div
-      className="relative select-none"
+      className="w-full min-w-0"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
+      onTouchStart={() => setPaused(true)}
+      onTouchEnd={() => setPaused(false)}
     >
-      {/* Sliding Track Viewport */}
-      <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-        <div
-          className="flex transition-transform duration-700 ease-out"
-          style={{ transform: `translateX(-${index * 100}%)` }}
-        >
-          {SLIDES.map((slide) => (
-            <div key={slide.id} className="w-full shrink-0">
-              {slide.type === 'photo' ? (
-                <div className="relative flex h-64 sm:h-80 flex-col items-center justify-center bg-white px-6 py-4">
-                  <span className="absolute top-3.5 left-3.5 rounded-full bg-slate-900/90 px-2.5 py-1 text-[10px] font-semibold text-white">
-                    {slide.label}
-                  </span>
-                  <img
-                    src={slide.src}
-                    alt={`Dash Echo Smart Glasses — ${slide.label}`}
-                    className="max-h-44 sm:max-h-56 w-auto object-contain transition-transform duration-500"
-                    draggable={false}
-                  />
-                  <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
-                    {slide.caption}
-                  </p>
-                </div>
-              ) : (
-                <div className="relative flex h-64 sm:h-80 flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950 p-6 text-white">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-semibold text-white">
-                      {slide.label}
-                    </span>
-                    <img
-                      src={slide.src}
-                      alt="Dash Echo"
-                      className="h-9 w-16 rounded-lg bg-white/95 object-contain p-1"
-                      draggable={false}
-                    />
-                  </div>
-
-                  <div className="my-auto">
-                    <div className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300">
-                      <slide.icon className="h-4 w-4" />
-                    </div>
-                    <h2 className="text-base sm:text-xl font-bold leading-snug text-white">
-                      {slide.title}
-                    </h2>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                      {slide.caption}
-                    </p>
-                  </div>
-
-                  <p className="text-[10px] text-slate-400">
-                    Concept prototype · simulated data
-                  </p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Prev / Next Arrows */}
-        <button
-          type="button"
-          onClick={prev}
-          aria-label="Previous slide"
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm border border-slate-200 hover:bg-white transition-colors"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={next}
-          aria-label="Next slide"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-slate-800 shadow-sm border border-slate-200 hover:bg-white transition-colors"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
+      {/* Native Scroll-Snap Swipeable Carousel */}
+      <div
+        ref={trackRef}
+        onScroll={handleScroll}
+        className="flex w-full overflow-x-auto snap-x snap-mandatory no-scrollbar rounded-[24px] border border-neutral-200 bg-[#F5F5F7]"
+        aria-roledescription="carousel"
+        aria-label="PropMitra and Dash Echo showcase"
+      >
+        {SLIDES.map((slide) => (
+          <div key={slide.id} className="w-full shrink-0 snap-center">
+            {slide.render()}
+          </div>
+        ))}
       </div>
 
-      {/* Thumbnail + Dot Bar */}
-      <div className="mt-3 flex items-center justify-center gap-2">
-        {SLIDES.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            onClick={() => setIndex(i)}
-            aria-label={`Go to slide ${i + 1}: ${s.label}`}
-            aria-selected={i === index}
-            className={`h-2 rounded-full transition-all duration-300 ${
-              i === index ? 'w-6 bg-teal-700' : 'w-2 bg-slate-300 hover:bg-slate-400'
-            }`}
-          />
-        ))}
+      {/* Thumbnail Strip Underneath */}
+      <div
+        className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
+        role="tablist"
+        aria-label="Carousel thumbnails"
+      >
+        {SLIDES.map((slide, idx) => {
+          const isActive = idx === activeIndex
+          return (
+            <button
+              key={slide.id}
+              type="button"
+              onClick={() => goToSlide(idx)}
+              aria-label={`Slide ${idx + 1}: ${slide.thumbLabel}`}
+              aria-selected={isActive}
+              className={`shrink-0 h-12 min-w-[60px] rounded-xl overflow-hidden border transition-all flex items-center justify-center px-2 ${
+                isActive
+                  ? 'border-neutral-950 ring-2 ring-neutral-950 bg-white'
+                  : 'border-neutral-200 bg-[#F5F5F7] opacity-75 hover:opacity-100'
+              }`}
+            >
+              {slide.thumbSrc ? (
+                <img
+                  src={slide.thumbSrc}
+                  alt={slide.thumbLabel}
+                  className="h-9 w-12 object-contain"
+                  draggable={false}
+                />
+              ) : (
+                <span className="text-sm font-semibold text-neutral-800">{slide.thumbLabel}</span>
+              )}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

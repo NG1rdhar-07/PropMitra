@@ -14,125 +14,110 @@ export function PropertyReportView({ property, onBack, onAskEcho }) {
   if (!property) return null
 
   return (
-    <div className="space-y-3">
-      {/* Top Back Bar */}
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1 rounded-lg bg-white border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-12 items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Portfolio
+          <ArrowLeft className="h-4 w-4" />
+          Back to Portfolio
         </button>
-        <span className="rounded-full bg-teal-50 border border-teal-200 px-2.5 py-0.5 text-[10px] font-semibold text-teal-800">
-          Sample Property Report
-        </span>
+        <span className="text-sm font-medium text-neutral-500">Sample report</span>
       </div>
 
-      {/* Header + Sample Visual */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-        <SamplePropertyVisual property={property} className="h-32 w-full mb-3" />
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-4">
+        <SamplePropertyVisual property={property} className="h-40 w-full" />
 
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-slate-900 leading-snug">
-              {property.name}
-            </h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">{property.visitOrder}</p>
+            <h2 className="text-xl font-bold text-neutral-950 leading-snug">{property.name}</h2>
+            <p className="text-sm text-neutral-600 mt-0.5">{property.visitOrder}</p>
           </div>
-          <span className="shrink-0 rounded-xl bg-teal-700 px-2.5 py-1 text-xs font-bold text-white">
+          <span className="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-sm font-bold text-white">
             {property.priceLabel}
           </span>
         </div>
 
-        {/* Core Facts Grid */}
-        <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-2">
-            <span className="block text-[10px] text-slate-400">Configuration</span>
-            <span className="font-semibold text-slate-900">{property.bhk} BHK</span>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-2xl bg-white p-3">
+            <span className="block text-sm text-neutral-500">Config</span>
+            <span className="text-base font-bold text-neutral-950">{property.bhk} BHK</span>
           </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-2">
-            <span className="block text-[10px] text-slate-400">Maintenance</span>
+          <div className="rounded-2xl bg-white p-3">
+            <span className="block text-sm text-neutral-500">Maint.</span>
             <span
-              className={`font-semibold ${
+              className={`text-sm font-bold ${
                 property.maintenanceLabel === 'Not recorded'
-                  ? 'text-amber-700'
-                  : 'text-slate-900'
+                  ? 'text-amber-800'
+                  : 'text-neutral-950'
               }`}
             >
               {property.maintenanceLabel}
             </span>
           </div>
-          <div className="rounded-xl bg-slate-50 border border-slate-100 p-2">
-            <span className="block text-[10px] text-slate-400">Parking</span>
-            <span className="font-semibold text-slate-900 inline-flex items-center gap-1">
-              <Car className="h-3 w-3 text-slate-500" />
+          <div className="rounded-2xl bg-white p-3">
+            <span className="block text-sm text-neutral-500">Parking</span>
+            <span className="text-sm font-bold text-neutral-950 inline-flex items-center gap-1">
+              <Car className="h-4 w-4 text-neutral-600" />
               {property.parking}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Voice Notes */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900 mb-1.5">
-          <FileText className="h-3.5 w-3.5 text-teal-700" />
-          <span>Broker Voice Notes</span>
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2">
+        <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
+          <FileText className="h-4 w-4" />
+          <span>Broker voice notes</span>
         </div>
-        <p className="text-xs text-slate-700 leading-relaxed bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+        <p className="text-base text-neutral-800 bg-white rounded-2xl p-3.5 leading-snug">
           {property.notes}
         </p>
       </div>
 
-      {/* Cautious Photo Observations */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3">
-        <div className="flex items-center justify-between gap-2 mb-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-            <Eye className="h-3.5 w-3.5 text-teal-700" />
-            <span>Visible features described from photos</span>
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
+            <Eye className="h-4 w-4" />
+            <span>Visible from sample photos</span>
           </div>
-          <span className="text-[10px] font-medium text-slate-400">Sample</span>
         </div>
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {property.photoObservations.map((obs, idx) => (
-            <li key={idx} className="flex items-start gap-2 text-[11px] text-slate-600">
-              <CheckCircle2 className="h-3.5 w-3.5 text-teal-600 shrink-0 mt-0.5" />
+            <li key={idx} className="flex items-start gap-2.5 text-sm text-neutral-700">
+              <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0 mt-0.5" />
               <span>{obs}</span>
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Missing or Unverified */}
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-amber-950 mb-1.5">
-          <AlertCircle className="h-3.5 w-3.5 text-amber-700" />
+      <div className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-2">
+        <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
+          <AlertCircle className="h-4 w-4 text-amber-700" />
           <span>Missing or unverified</span>
         </div>
-        <ul className="space-y-1">
+        <ul className="space-y-1.5">
           {property.missingOrUnverified.map((item, idx) => (
-            <li key={idx} className="text-[11px] text-amber-900 flex items-start gap-1.5">
-              <span className="mt-1 h-1 w-1 rounded-full bg-amber-600 shrink-0" />
-              <span>{item}</span>
+            <li key={idx} className="text-sm text-neutral-700">
+              • {item}
             </li>
           ))}
         </ul>
-        <p className="mt-2 pt-2 border-t border-amber-200/80 text-[10px] text-amber-800 flex items-start gap-1.5">
-          <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-          <span>
-            PropMitra does not verify legal ownership, valuation, exact dimensions, or structural defects.
-          </span>
+        <p className="pt-2 border-t border-neutral-100 text-sm text-neutral-500 flex items-start gap-2">
+          <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>Does not verify legal title, valuation, dimensions, or structural defects.</span>
         </p>
       </div>
 
-      {/* Action */}
       <button
         type="button"
         onClick={() => onAskEcho(property)}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
       >
-        <Mic className="h-3.5 w-3.5 text-amber-400" />
+        <Mic className="h-4 w-4 text-amber-400" />
         Ask Echo about {property.shortName}
       </button>
     </div>

@@ -1,270 +1,343 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight,
   Camera,
   CheckCircle2,
-  Eye,
+  ChevronDown,
+  Columns3,
+  ExternalLink,
+  Layers,
+  MessageSquare,
   Mic,
-  ShieldAlert,
-  Sparkles,
+  Search,
+  Smartphone,
   Users,
   Volume2,
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
-import { PhonePrototype } from '../components/PhonePrototype'
-import { HONEST_LIMITATIONS } from '../data/sampleData'
-
-const ECHO_SPECS = [
-  { icon: Mic, label: 'Noise-canceling mics' },
-  { icon: Camera, label: 'Single-shot camera' },
-  { icon: Volume2, label: 'Open-ear audio' },
-  { icon: Sparkles, label: '“Hey Echo” wake word' },
-]
 
 export function LandingPage({ onOpenBuyNow }) {
-  return (
-    <div className="min-h-screen bg-[#FAF9F6] text-slate-900">
-      {/* Clean Top Bar (No Buy Now button in top-right) */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#FAF9F6]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-teal-700 text-xs font-extrabold text-white">
-              P
-            </span>
-            <span className="font-bold tracking-tight text-slate-900">PropMitra</span>
-            <span className="hidden sm:inline-block rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
-              Concept prototype · simulated data
-            </span>
-          </div>
+  const heroRef = useRef(null)
+  const [showStickyBar, setShowStickyBar] = useState(false)
+  const [goodToKnowOpen, setGoodToKnowOpen] = useState(false)
 
+  useEffect(() => {
+    function onScroll() {
+      if (!heroRef.current) return
+      const rect = heroRef.current.getBoundingClientRect()
+      setShowStickyBar(rect.bottom < 80)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  return (
+    <div className="min-h-screen bg-white md:bg-[#F5F5F7] text-[#0A0A0A]">
+      <div className="mx-auto w-full md:max-w-[480px] min-h-screen bg-white md:shadow-sm">
+        {/* Minimal Sticky Header */}
+        <header className="sticky top-0 z-30 flex h-13 items-center justify-between border-b border-neutral-100 bg-white/95 px-5 backdrop-blur-md">
+          <span className="text-base font-bold tracking-tight text-neutral-950">PropMitra</span>
           <Link
             to="/demo"
-            className="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+            className="inline-flex min-h-10 items-center rounded-full border border-neutral-300 px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
           >
-            Open /demo
+            Live demo
           </Link>
-        </div>
-      </header>
+        </header>
 
-      <main className="mx-auto max-w-5xl px-4">
-        {/* 1. First Screen: Auto-Sliding Product Carousel + Heading + One-line Desc + Buy Now */}
-        <section className="pt-5 pb-10 sm:pt-9 sm:pb-12">
-          <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7">
-              <HeroCarousel />
-            </div>
+        <main className="px-5 pb-28">
+          {/* 1. First Screen (Dash Echo PDP structure, fits 390x844) */}
+          <section ref={heroRef} className="pt-3 pb-8">
+            <HeroCarousel />
 
-            <div className="lg:col-span-5 space-y-4">
+            <div className="mt-3 space-y-2">
+              <p className="text-sm font-medium text-neutral-500">PropMitra × Dash Echo</p>
+
+              <h1 className="text-[32px] font-bold tracking-tight text-neutral-950 leading-none">
+                PropMitra
+              </h1>
+
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-teal-700">
-                  PropMitra × Dash Echo
-                </p>
-                <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-[1.1]">
-                  PropMitra
-                </h1>
-                <p className="mt-2 text-base text-slate-700 leading-snug">
-                  Capture every property. Find the right home for every buyer.
+                <p className="text-xl font-bold text-neutral-950">From ₹14,999</p>
+                <p className="text-sm text-neutral-500">
+                  Placeholder price for this concept, not validated
                 </p>
               </div>
 
-              {/* Compact Icon Spec Strip */}
-              <div className="grid grid-cols-2 gap-2">
-                {ECHO_SPECS.map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[11px] font-medium text-slate-700"
-                  >
-                    <Icon className="h-3.5 w-3.5 text-teal-700 shrink-0" />
-                    <span>{label}</span>
-                  </div>
-                ))}
-              </div>
+              <p className="text-base text-neutral-800 leading-snug pt-0.5">
+                Capture every property. Find the right home for every buyer.
+              </p>
 
-              {/* Primary CTA right below product */}
-              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <div className="space-y-2.5 pt-2">
                 <button
                   type="button"
                   onClick={onOpenBuyNow}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-teal-800 active:scale-[0.99] transition-all"
+                  className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.99] transition-all"
                 >
                   Buy Now
-                  <ArrowRight className="h-4 w-4" />
                 </button>
-                <a
-                  href="#live-prototype"
-                  className="inline-flex items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 transition-colors"
+                <Link
+                  to="/demo"
+                  className="flex min-h-12 w-full items-center justify-center rounded-full border-2 border-neutral-950 bg-white px-6 text-base font-semibold text-neutral-950 hover:bg-neutral-50 transition-colors"
                 >
-                  Try Live Prototype
+                  Try live demo
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Problem (Horizontally scrolling cards, <= 6 words each) */}
+          <section className="py-8 border-t border-neutral-100">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+              Too many visits. Lost details.
+            </h2>
+
+            <div className="mt-4 -mx-5 px-5 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
+              {[
+                { icon: Layers, text: '4–5 site visits daily' },
+                { icon: MessageSquare, text: 'Details buried in WhatsApp' },
+                { icon: Smartphone, text: 'Phone checks break buyer trust' },
+              ].map(({ icon: Icon, text }) => (
+                <div
+                  key={text}
+                  className="w-[210px] shrink-0 snap-start rounded-[24px] bg-[#F5F5F7] p-5"
+                >
+                  <Icon className="h-6 w-6 text-neutral-950 mb-3" />
+                  <p className="text-base font-semibold text-neutral-950 leading-snug">{text}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. How It Works (3 steps, icon + <= 5 words) + Why Glasses */}
+          <section className="py-8 border-t border-neutral-100">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+              How it works
+            </h2>
+
+            <div className="mt-4 space-y-3">
+              {[
+                { icon: Camera, step: 'Capture', text: 'Snap photo and speak details' },
+                { icon: Mic, step: 'Recall', text: 'Ask Echo mid-conversation' },
+                { icon: Users, step: 'Match', text: 'Compare and draft WhatsApp' },
+              ].map(({ icon: Icon, step, text }) => (
+                <div
+                  key={step}
+                  className="flex items-center gap-4 rounded-[24px] bg-[#F5F5F7] p-4"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-neutral-950">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-base font-bold text-neutral-950">{step}</p>
+                    <p className="text-sm text-neutral-600">{text}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-6 text-[22px] font-bold tracking-tight text-neutral-950 leading-snug">
+              Hands stay busy. Eyes stay on the buyer.
+            </p>
+          </section>
+
+          {/* 4. Try the Demo (Large preview card, no phone frame) */}
+          <section className="py-8 border-t border-neutral-100">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+              Try the demo
+            </h2>
+
+            <div className="mt-4 rounded-[24px] bg-[#F5F5F7] p-5 space-y-4">
+              <div className="rounded-2xl bg-neutral-950 p-4 text-white space-y-2.5">
+                <div className="flex items-center gap-2 text-sm text-neutral-300">
+                  <Mic className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span>&ldquo;What was maintenance at Palm Residency?&rdquo;</span>
+                </div>
+                <div className="flex items-center gap-2 text-sm font-semibold text-teal-300">
+                  <Volume2 className="h-4 w-4 shrink-0" />
+                  <span>&ldquo;₹3,200/month, first visit.&rdquo;</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl bg-white p-4">
+                <div>
+                  <p className="text-base font-bold text-neutral-950">Palm Residency, Tower B</p>
+                  <p className="text-sm text-neutral-600">₹92 lakh · 3 BHK · Covered</p>
+                </div>
+                <span className="rounded-full bg-teal-700 px-3 py-1 text-sm font-semibold text-white shrink-0">
+                  Strong match
+                </span>
+              </div>
+
+              <Link
+                to="/demo"
+                className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+              >
+                Try live demo
+              </Link>
+            </div>
+          </section>
+
+          {/* 5. Benefits (2x2 grid, icon + 4-6 words) */}
+          <section className="py-8 border-t border-neutral-100">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+              Why brokers use it
+            </h2>
+
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {[
+                { icon: Mic, text: 'Instant hands-free recall' },
+                { icon: Search, text: 'Missing info marked clearly' },
+                { icon: Columns3, text: 'Side-by-side buyer match' },
+                { icon: CheckCircle2, text: 'Works with your CRM' },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="rounded-[24px] bg-[#F5F5F7] p-4">
+                  <Icon className="h-5 w-5 text-neutral-950 mb-2.5" />
+                  <p className="text-sm font-semibold text-neutral-950 leading-snug">{text}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 6. Research (3 compact cards + small hypotheses tag + 1-line competitors) */}
+          <section className="py-8 border-t border-neutral-100">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950 leading-tight">
+              Market context
+            </h2>
+
+            <div className="mt-4 space-y-3">
+              <div className="rounded-[24px] bg-[#F5F5F7] p-5">
+                <p className="text-[28px] font-bold text-neutral-950 leading-none">16,000+</p>
+                <p className="mt-2 text-sm text-neutral-700">
+                  Site visits across 350+ projects; buyers visit up to 5 homes a day.
+                </p>
+                <a
+                  href="https://economictimes.indiatimes.com/industry/services/property-/-cstruction/magicbricks-launches-site-visit-product/articleshow/115227087.cms"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-950 underline underline-offset-4"
+                >
+                  ET / Magicbricks · 12 Nov 2024
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
 
-              <p className="text-[11px] text-slate-500">
-                Concept prototype · Simulated early access (no real payment).
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. The Problem (Short, scannable points) */}
-        <section className="py-8 border-t border-slate-200/80">
-          <p className="text-xs font-bold uppercase tracking-wider text-teal-700">
-            The Problem
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
-            Too many visits. Scattered details.
-          </h2>
-          <ul className="mt-4 grid gap-2.5 sm:grid-cols-3 text-xs sm:text-sm text-slate-700">
-            <li className="rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="font-bold text-slate-900 block mb-1">4–5 visits a day</span>
-              Price, BHK, maintenance &amp; parking pile up fast.
-            </li>
-            <li className="rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="font-bold text-slate-900 block mb-1">Lost in chats &amp; photos</span>
-              Details end up split across WhatsApp, notes &amp; memory.
-            </li>
-            <li className="rounded-2xl border border-slate-200 bg-white p-4">
-              <span className="font-bold text-slate-900 block mb-1">Awkward phone checks</span>
-              Scrolling mid-conversation breaks eye contact with buyers.
-            </li>
-          </ul>
-        </section>
-
-        {/* 3. How It Works + Why Glasses */}
-        <section className="py-8 border-t border-slate-200/80">
-          <p className="text-xs font-bold uppercase tracking-wider text-teal-700">
-            How It Works
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
-            Hands-free capture. Instant recall.
-          </h2>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
-              <Camera className="h-5 w-5 text-teal-700 mb-2" />
-              <h3 className="text-sm font-bold text-slate-900">1. Capture</h3>
-              <p className="mt-1 text-xs text-slate-600">
-                Single snapshot + voice note saves a structured record.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
-              <Mic className="h-5 w-5 text-teal-700 mb-2" />
-              <h3 className="text-sm font-bold text-slate-900">2. Voice Recall</h3>
-              <p className="mt-1 text-xs text-slate-700">
-                Ask Echo for maintenance or price—hear it via open-ear audio.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
-              <Users className="h-5 w-5 text-teal-700 mb-2" />
-              <h3 className="text-sm font-bold text-slate-900">3. Buyer Match</h3>
-              <p className="mt-1 text-xs text-slate-700">
-                Compare matches on your phone &amp; send a WhatsApp draft.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-900 p-4 text-white">
-            <Eye className="h-5 w-5 text-amber-400 shrink-0" />
-            <p className="text-xs sm:text-sm text-slate-200">
-              <span className="font-bold text-white">Why glasses, not a phone?</span>{' '}
-              Your hands are busy and your eyes stay on the buyer. Complements your existing CRM.
-            </p>
-          </div>
-        </section>
-
-        {/* 4. Live Interactive Prototype */}
-        <section id="live-prototype" className="py-8 border-t border-slate-200/80">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-teal-700">
-                Interactive Prototype
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold text-slate-900">
-                Try PropMitra live
-              </h2>
-            </div>
-            <Link
-              to="/demo"
-              className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-            >
-              Open full-screen (/demo)
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <PhonePrototype />
-        </section>
-
-        {/* 5. Benefits (Concise) */}
-        <section className="py-8 border-t border-slate-200/80">
-          <h2 className="text-xl font-extrabold text-slate-900">Key Benefits</h2>
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {[
-              'Answer buyer questions without pulling out your phone',
-              'Missing details stay marked “Not recorded”—never guessed',
-              'Side-by-side property comparisons ready in seconds',
-              'Editable WhatsApp follow-up after every site visit',
-            ].map((item) => (
-              <div
-                key={item}
-                className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-800"
-              >
-                <CheckCircle2 className="h-4 w-4 text-teal-700 shrink-0" />
-                <span>{item}</span>
+              <div className="rounded-[24px] bg-[#F5F5F7] p-5">
+                <p className="text-[28px] font-bold text-neutral-950 leading-none">71%</p>
+                <p className="mt-2 text-sm text-neutral-700">
+                  Say converting a serious lead takes 4+ follow-ups (44% say 8+).
+                </p>
+                <a
+                  href="https://www.privyr.com/blog/privyr-2026-india-real-estate-survey/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-950 underline underline-offset-4"
+                >
+                  Privyr 2026 Survey · 29 Oct 2026
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
               </div>
-            ))}
-          </div>
-        </section>
 
-        {/* 6. Honest Limitations */}
-        <section className="py-8 border-t border-slate-200/80">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-            <ShieldAlert className="h-4 w-4" />
-            <span>Honest Limitations</span>
-          </div>
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {HONEST_LIMITATIONS.map((lim) => (
-              <li
-                key={lim}
-                className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 leading-relaxed"
-              >
-                {lim}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* 7. Final CTA */}
-        <section className="py-10 border-t border-slate-200/80">
-          <div className="rounded-3xl bg-teal-800 px-6 py-7 text-center text-white">
-            <h2 className="text-2xl font-extrabold">Ready to try PropMitra?</h2>
-            <p className="mt-1.5 text-xs text-teal-100">
-              Simulated early access · No real payment · Nothing stored
-            </p>
-            <div className="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={onOpenBuyNow}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-bold text-teal-900 hover:bg-teal-50 transition-colors"
-              >
-                Buy Now
-                <ArrowRight className="h-4 w-4" />
-              </button>
-              <Link
-                to="/demo"
-                className="w-full sm:w-auto inline-flex items-center justify-center rounded-2xl border border-teal-400/50 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-700 transition-colors"
-              >
-                Open /demo
-              </Link>
+              <div className="rounded-[24px] bg-[#F5F5F7] p-5">
+                <p className="text-[28px] font-bold text-neutral-950 leading-none">CRM Fit</p>
+                <p className="mt-2 text-sm text-neutral-700">
+                  Adds hands-free recall alongside existing phone &amp; WhatsApp tools.
+                </p>
+                <p className="mt-2 text-sm text-neutral-600">
+                  Competitors:{' '}
+                  <a href="https://estavik.com/" target="_blank" rel="noreferrer" className="underline">
+                    Estavik
+                  </a>{' '}
+                  ·{' '}
+                  <a
+                    href="https://akrealestatesolutions.co.in/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    AKRES
+                  </a>{' '}
+                  ·{' '}
+                  <a href="https://realatic.com/" target="_blank" rel="noreferrer" className="underline">
+                    Realatic
+                  </a>
+                </p>
+              </div>
             </div>
-          </div>
-        </section>
-      </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 px-4 text-center text-[11px] text-slate-500">
-        PropMitra · Concept prototype, simulated data · Official Dash Echo image from Dash Glasses
-      </footer>
+            <div className="mt-3 rounded-2xl border border-neutral-200 px-4 py-3 text-sm text-neutral-700">
+              Hypotheses to validate: hands-free adoption, willingness to pay
+            </div>
+          </section>
+
+          {/* 7. Limitations (Collapsed accordion titled "Good to know") */}
+          <section className="py-6 border-t border-neutral-100">
+            <button
+              type="button"
+              onClick={() => setGoodToKnowOpen((v) => !v)}
+              aria-expanded={goodToKnowOpen}
+              className="flex min-h-12 w-full items-center justify-between rounded-[24px] bg-[#F5F5F7] px-5 py-4 text-left"
+            >
+              <span className="text-base font-bold text-neutral-950">Good to know</span>
+              <ChevronDown
+                className={`h-5 w-5 text-neutral-700 transition-transform ${
+                  goodToKnowOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {goodToKnowOpen && (
+              <ul className="mt-3 space-y-2.5 rounded-[24px] bg-[#F5F5F7] p-5 text-sm text-neutral-700">
+                <li>• Indoor photos always require the owner&rsquo;s or seller&rsquo;s permission.</li>
+                <li>• Does not verify legal ownership, valuation, exact dimensions, or defects.</li>
+                <li>• Open-ear audio is not silent; detailed numbers appear on your phone.</li>
+                <li>• No AR display, no on-glasses screen, and no live video streaming.</li>
+              </ul>
+            )}
+          </section>
+
+          {/* 8. Final CTA */}
+          <section className="py-8 border-t border-neutral-100 text-center space-y-3">
+            <h2 className="text-[26px] font-bold tracking-tight text-neutral-950">
+              Reserve early access
+            </h2>
+            <button
+              type="button"
+              onClick={onOpenBuyNow}
+              className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+            >
+              Buy Now
+            </button>
+            <p className="text-sm text-neutral-500">
+              Simulated early-access flow, no payment collected.
+            </p>
+          </section>
+
+          {/* Footer */}
+          <footer className="pt-4 border-t border-neutral-100 text-center text-sm text-neutral-500">
+            Concept prototype, simulated data · Official Dash Echo image from Dash Glasses
+          </footer>
+        </main>
+      </div>
+
+      {/* Thin Sticky Bottom Bar after scrolling past first screen */}
+      {showStickyBar && (
+        <div className="fixed bottom-0 inset-x-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto flex w-full md:max-w-[480px] items-center justify-between gap-3 px-5 py-3">
+            <div>
+              <p className="text-base font-bold text-neutral-950 leading-tight">From ₹14,999</p>
+              <p className="text-sm text-neutral-500 leading-tight">Placeholder · No payment</p>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenBuyNow}
+              className="inline-flex min-h-12 items-center justify-center rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800"
+            >
+              Buy Now
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

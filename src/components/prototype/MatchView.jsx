@@ -5,9 +5,7 @@ import {
   Columns3,
   MessageSquare,
   Send,
-  SlidersHorizontal,
   Sparkles,
-  User,
   XCircle,
 } from 'lucide-react'
 import { BUYER_PROFILE } from '../../data/sampleData'
@@ -40,7 +38,7 @@ function evaluatePropertyForBuyer(property, buyer) {
   }
 
   if (property.priceLakhs >= buyer.budgetMinLakhs && property.priceLakhs <= buyer.budgetMaxLakhs) {
-    reasons.push(`${property.priceLabel} is within ₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L budget`)
+    reasons.push(`${property.priceLabel} is within ₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`)
   } else if (property.priceLakhs < buyer.budgetMinLakhs) {
     mismatches.push(`${property.priceLabel} is below ₹${buyer.budgetMinLakhs}L minimum`)
   } else {
@@ -72,12 +70,15 @@ function evaluatePropertyForBuyer(property, buyer) {
 
 const STATUS_ORDER = { strong: 0, partial: 1, none: 2 }
 
-export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
-  const [buyer, setBuyer] = useState(BUYER_PROFILE)
-  const [editingProfile, setEditingProfile] = useState(false)
-  const [subView, setSubView] = useState('ranked') // 'ranked' | 'compare'
+export function MatchView({
+  properties,
+  buyer,
+  subView,
+  setSubView,
+  onRunMatchVoice,
+  onOpenProperty,
+}) {
   const [whatsappSent, setWhatsappSent] = useState(false)
-
   const [whatsappDraft, setWhatsappDraft] = useState(
     `Hi Priya, sharing the top 3 BHK options in Jaipur from our visits:\n\n1. Palm Residency, Tower B — ₹92 lakh (₹3,200/mo maint., Covered parking, good natural light & balcony)\n2. Cedar Grove — ₹96 lakh (Covered parking, maintenance Not recorded yet)\n3. Lakeview Heights — ₹88 lakh (₹2,600/mo maint., Open parking, note: road noise)\n\nLet me know which one you'd like to revisit!`
   )
@@ -102,7 +103,7 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
       `Hey Echo, find properties in my portfolio that match ${buyer.name}'s requirements.`,
       topMatch && topMatch.evalResult.status === 'strong'
         ? `${topMatch.property.shortName} is the strongest match for ${buyer.name}. Full comparison is on your phone.`
-        : `Found ${comparableProperties.length} matching or partial options for ${buyer.name} on your phone.`
+        : `Found ${comparableProperties.length} matching options for ${buyer.name}.`
     )
   }
 
@@ -112,145 +113,88 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
   }
 
   return (
-    <div className="space-y-3">
-      {/* Buyer Profile Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-teal-100 text-teal-800">
-              <User className="h-3.5 w-3.5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-900">Buyer: {buyer.name}</p>
-              <p className="text-[10px] text-slate-500">
-                {buyer.bhk} BHK · {buyer.city} · ₹{buyer.budgetMinLakhs}L–₹{buyer.budgetMaxLakhs}L · {buyer.parking} parking
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setEditingProfile((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            <SlidersHorizontal className="h-3 w-3" />
-            {editingProfile ? 'Done' : 'Edit'}
-          </button>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] p-3.5">
+        <div>
+          <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
+          <p className="text-sm text-neutral-600">
+            {buyer.bhk} BHK · ₹{buyer.budgetMinLakhs}L–₹{buyer.budgetMaxLakhs}L · {buyer.parking}
+          </p>
         </div>
-
-        {editingProfile && (
-          <div className="mt-2.5 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-2 text-[11px]">
-            <label className="block">
-              <span className="text-[10px] text-slate-500">BHK</span>
-              <select
-                value={buyer.bhk}
-                onChange={(e) => setBuyer((b) => ({ ...b, bhk: Number(e.target.value) }))}
-                className="mt-0.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs"
-              >
-                <option value={2}>2 BHK</option>
-                <option value={3}>3 BHK</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-[10px] text-slate-500">Max ₹ Lakh</span>
-              <select
-                value={buyer.budgetMaxLakhs}
-                onChange={(e) =>
-                  setBuyer((b) => ({ ...b, budgetMaxLakhs: Number(e.target.value) }))
-                }
-                className="mt-0.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs"
-              >
-                <option value={85}>₹85 lakh</option>
-                <option value={95}>₹95 lakh</option>
-                <option value={100}>₹1 crore</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="text-[10px] text-slate-500">Parking</span>
-              <select
-                value={buyer.parking}
-                onChange={(e) => setBuyer((b) => ({ ...b, parking: e.target.value }))}
-                className="mt-0.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs"
-              >
-                <option value="Covered">Covered</option>
-                <option value="Any">Any</option>
-              </select>
-            </label>
-          </div>
-        )}
-
         <button
           type="button"
           onClick={handleRunEchoMatch}
-          className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3 py-2 text-[11px] font-semibold text-white hover:bg-teal-800 transition-colors"
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800 shrink-0"
         >
-          <Sparkles className="h-3.5 w-3.5" />
-          &ldquo;Hey Echo, find properties that match {buyer.name}&rdquo;
+          <Sparkles className="h-4 w-4 text-amber-400" />
+          Ask Echo
         </button>
       </div>
 
       {/* Sub-view Switcher */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/70 p-1">
+      <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F5F5F7] p-1.5">
         <button
           type="button"
           onClick={() => setSubView('ranked')}
-          className={`rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
-            subView === 'ranked' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`min-h-11 rounded-full text-sm font-semibold transition-colors ${
+            subView === 'ranked' ? 'bg-neutral-950 text-white' : 'text-neutral-700'
           }`}
         >
-          Ranked Matches ({ranked.length})
+          Ranked ({ranked.length})
         </button>
         <button
           type="button"
           onClick={() => setSubView('compare')}
-          className={`inline-flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-semibold transition-colors ${
-            subView === 'compare' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors ${
+            subView === 'compare' ? 'bg-neutral-950 text-white' : 'text-neutral-700'
           }`}
         >
-          <Columns3 className="h-3.5 w-3.5" />
-          Compare &amp; Follow-up
+          <Columns3 className="h-4 w-4" />
+          Compare &amp; Draft
         </button>
       </div>
 
       {/* Ranked Results */}
       {subView === 'ranked' && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {ranked.map(({ property, evalResult }) => {
             const badgeStyle =
               evalResult.status === 'strong'
-                ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                ? 'bg-teal-700 text-white'
                 : evalResult.status === 'partial'
-                ? 'bg-amber-100 text-amber-900 border-amber-200'
-                : 'bg-rose-100 text-rose-900 border-rose-200'
+                ? 'bg-neutral-200 text-neutral-900'
+                : 'bg-neutral-100 text-neutral-500'
 
             return (
               <div
                 key={property.id}
-                className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2"
+                className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenProperty(property)}
-                    className="text-left text-xs font-bold text-slate-900 hover:text-teal-700"
+                    className="text-left text-base font-bold text-neutral-950 hover:underline"
                   >
                     {property.name}
                   </button>
                   <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badgeStyle}`}
+                    className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold ${badgeStyle}`}
                   >
                     {evalResult.label}
                   </span>
                 </div>
 
-                <p className="text-[11px] text-slate-500">
-                  {property.priceLabel} · {property.bhk} BHK · Maint: {property.maintenanceLabel} · {property.parking}
+                <p className="text-sm text-neutral-600">
+                  {property.priceLabel} · {property.bhk} BHK · Maint: {property.maintenanceLabel} ·{' '}
+                  {property.parking}
                 </p>
 
                 {evalResult.reasons.length > 0 && (
                   <ul className="space-y-1">
                     {evalResult.reasons.map((reason, i) => (
-                      <li key={i} className="flex items-start gap-1.5 text-[11px] text-emerald-800">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-600" />
+                      <li key={i} className="flex items-start gap-2 text-sm text-neutral-800">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-teal-700" />
                         <span>{reason}</span>
                       </li>
                     ))}
@@ -260,8 +204,8 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
                 {evalResult.mismatches.length > 0 && (
                   <ul className="space-y-1">
                     {evalResult.mismatches.map((mismatch, i) => (
-                      <li key={i} className="flex items-start gap-1.5 text-[11px] text-rose-800">
-                        <XCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
+                      <li key={i} className="flex items-start gap-2 text-sm text-rose-700">
+                        <XCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" />
                         <span>{mismatch}</span>
                       </li>
                     ))}
@@ -271,8 +215,8 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
                 {evalResult.missing.length > 0 && (
                   <ul className="space-y-1">
                     {evalResult.missing.map((miss, i) => (
-                      <li key={i} className="flex items-start gap-1.5 text-[11px] text-amber-800">
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <li key={i} className="flex items-start gap-2 text-sm text-amber-800">
+                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600" />
                         <span>{miss}</span>
                       </li>
                     ))}
@@ -286,52 +230,49 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
 
       {/* Side-by-side Comparison + Editable WhatsApp Draft */}
       {subView === 'compare' && (
-        <div className="space-y-3">
-          {/* Side-by-side Comparison Table */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 overflow-x-auto">
-            <p className="text-xs font-bold text-slate-900 mb-2">
-              Side-by-side comparison ({comparableProperties.length} options)
-            </p>
+        <div className="space-y-4">
+          <div className="rounded-[24px] bg-[#F5F5F7] p-4 overflow-x-auto">
+            <p className="text-base font-bold text-neutral-950 mb-3">Side-by-side comparison</p>
             {comparableProperties.length === 0 ? (
-              <p className="text-[11px] text-slate-500">
-                No matching properties for the selected filters.
-              </p>
+              <p className="text-sm text-neutral-600">No matching properties.</p>
             ) : (
-              <table className="w-full text-left text-[11px] border-collapse">
+              <table className="w-full min-w-[320px] text-left text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-1.5 pr-2 font-medium">Field</th>
+                  <tr className="border-b border-neutral-300 text-neutral-600">
+                    <th className="py-2 pr-2 font-medium">Field</th>
                     {comparableProperties.map(({ property }) => (
-                      <th key={property.id} className="py-1.5 px-1.5 font-bold text-slate-900">
+                      <th key={property.id} className="py-2 px-2 font-bold text-neutral-950">
                         {property.shortName}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-neutral-200 text-neutral-800">
                   <tr>
-                    <td className="py-1.5 pr-2 text-slate-500">Price</td>
+                    <td className="py-2 pr-2 text-neutral-500">Price</td>
                     {comparableProperties.map(({ property }) => (
-                      <td key={property.id} className="py-1.5 px-1.5 font-semibold">
+                      <td key={property.id} className="py-2 px-2 font-semibold">
                         {property.priceLabel}
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-1.5 pr-2 text-slate-500">BHK</td>
+                    <td className="py-2 pr-2 text-neutral-500">BHK</td>
                     {comparableProperties.map(({ property }) => (
-                      <td key={property.id} className="py-1.5 px-1.5">
+                      <td key={property.id} className="py-2 px-2">
                         {property.bhk} BHK
                       </td>
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-1.5 pr-2 text-slate-500">Maint.</td>
+                    <td className="py-2 pr-2 text-neutral-500">Maint.</td>
                     {comparableProperties.map(({ property }) => (
                       <td
                         key={property.id}
-                        className={`py-1.5 px-1.5 ${
-                          property.maintenanceLabel === 'Not recorded' ? 'text-amber-700 font-medium' : ''
+                        className={`py-2 px-2 ${
+                          property.maintenanceLabel === 'Not recorded'
+                            ? 'text-amber-800 font-semibold'
+                            : ''
                         }`}
                       >
                         {property.maintenanceLabel}
@@ -339,9 +280,9 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
                     ))}
                   </tr>
                   <tr>
-                    <td className="py-1.5 pr-2 text-slate-500">Parking</td>
+                    <td className="py-2 pr-2 text-neutral-500">Parking</td>
                     {comparableProperties.map(({ property }) => (
-                      <td key={property.id} className="py-1.5 px-1.5">
+                      <td key={property.id} className="py-2 px-2">
                         {property.parking}
                       </td>
                     ))}
@@ -351,14 +292,13 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
             )}
           </div>
 
-          {/* Editable WhatsApp Draft */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
+          <div className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                <MessageSquare className="h-3.5 w-3.5 text-emerald-700" />
+              <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
+                <MessageSquare className="h-4 w-4 text-teal-700" />
                 <span>WhatsApp follow-up draft</span>
               </div>
-              <span className="text-[10px] text-slate-400">Editable</span>
+              <span className="text-sm text-neutral-500">Editable</span>
             </div>
 
             <textarea
@@ -366,20 +306,20 @@ export function MatchView({ properties, onRunMatchVoice, onOpenProperty }) {
               value={whatsappDraft}
               onChange={(e) => setWhatsappDraft(e.target.value)}
               aria-label="Editable WhatsApp follow-up draft"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] text-slate-800 leading-relaxed focus:border-teal-600 focus:bg-white focus:outline-none"
+              className="w-full rounded-2xl border border-neutral-200 bg-[#F5F5F7] p-3.5 text-sm text-neutral-900 leading-relaxed focus:border-neutral-950 focus:bg-white focus:outline-none"
             />
 
             <button
               type="button"
               onClick={handleSendSimulated}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition-colors"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
             >
-              <Send className="h-3.5 w-3.5" />
-              Send WhatsApp follow-up (simulated)
+              <Send className="h-4 w-4" />
+              Send WhatsApp (simulated)
             </button>
 
             {whatsappSent && (
-              <p className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] font-medium text-emerald-900 text-center">
+              <p className="rounded-2xl bg-teal-50 border border-teal-200 px-4 py-3 text-sm font-semibold text-teal-900 text-center">
                 Simulated send complete — nothing leaves this page.
               </p>
             )}

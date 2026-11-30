@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Camera, Check, Mic, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowLeft, Camera, Check, Mic, ShieldCheck } from 'lucide-react'
 import { CAPTURED_SAMPLE_PROPERTY } from '../../data/sampleData'
 
-export function CaptureView({ alreadyCaptured, onCaptureComplete }) {
+export function CaptureView({ alreadyCaptured, onCaptureComplete, onCancel }) {
   const [captureStage, setCaptureStage] = useState('idle') // 'idle' | 'listening' | 'snapping' | 'done'
 
   function handleSimulateCapture() {
@@ -12,116 +12,98 @@ export function CaptureView({ alreadyCaptured, onCaptureComplete }) {
     }
     if (captureStage !== 'idle') return
     setCaptureStage('listening')
-    setTimeout(() => {
-      setCaptureStage('snapping')
-    }, 650)
+    setTimeout(() => setCaptureStage('snapping'), 700)
     setTimeout(() => {
       setCaptureStage('done')
       onCaptureComplete()
-    }, 1550)
+    }, 1500)
   }
 
   return (
-    <div className="space-y-3">
-      {/* Simulated Viewfinder (No real camera, no live video) */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-4 text-white">
-        <div className="flex items-center justify-between text-[10px] text-slate-400 mb-3">
-          <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
-            <Camera className="h-3.5 w-3.5 text-teal-400" />
-            Simulated Echo Snapshot
+    <div className="space-y-4">
+      <button
+        type="button"
+        onClick={onCancel}
+        className="inline-flex min-h-12 items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Portfolio
+      </button>
+
+      <div className="rounded-[24px] bg-neutral-950 p-5 text-white space-y-4">
+        <div className="flex items-center justify-between text-sm text-neutral-300">
+          <span className="inline-flex items-center gap-2 font-semibold text-white">
+            <Camera className="h-4 w-4 text-teal-400" />
+            Simulated Echo snapshot
           </span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 text-slate-300">
-            No real camera
-          </span>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-sm">No real camera</span>
         </div>
 
-        {/* Snapshot Frame */}
-        <div className="relative h-44 rounded-xl border border-slate-700 bg-slate-950/80 flex flex-col items-center justify-center overflow-hidden">
-          {/* Corner Brackets */}
-          <span className="absolute top-2.5 left-2.5 h-3 w-3 border-t-2 border-l-2 border-teal-400/80" />
-          <span className="absolute top-2.5 right-2.5 h-3 w-3 border-t-2 border-r-2 border-teal-400/80" />
-          <span className="absolute bottom-2.5 left-2.5 h-3 w-3 border-b-2 border-l-2 border-teal-400/80" />
-          <span className="absolute bottom-2.5 right-2.5 h-3 w-3 border-b-2 border-r-2 border-teal-400/80" />
-
-          {/* Flash Overlay */}
+        <div className="relative h-48 rounded-2xl border border-neutral-700 bg-neutral-900 flex flex-col items-center justify-center px-4 text-center overflow-hidden">
           {captureStage === 'snapping' && (
             <div className="absolute inset-0 bg-white/85 animate-pulse z-10" />
           )}
 
           {captureStage === 'idle' && (
-            <div className="text-center px-4">
-              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-teal-500/20 text-teal-300">
-                <Mic className="h-5 w-5" />
-              </div>
-              <p className="text-xs font-semibold text-white">
+            <>
+              <Mic className="h-8 w-8 text-amber-400 mb-3" />
+              <p className="text-base font-bold text-white">
                 &ldquo;Hey Echo, add this property to my portfolio.&rdquo;
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Takes one individual snapshot + voice note (no live video).
+              <p className="mt-1 text-sm text-neutral-400">
+                Single photo snapshot + spoken details (no live video).
               </p>
-            </div>
+            </>
           )}
 
           {captureStage === 'listening' && (
-            <div className="text-center px-4">
-              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/25 text-amber-300 animate-pulse">
-                <Mic className="h-5 w-5" />
+            <>
+              <div className="flex items-center gap-1 h-8 mb-3">
+                {[0, 1, 2, 3, 4].map((bar) => (
+                  <span
+                    key={bar}
+                    className="echo-bar w-1.5 h-7 rounded-full bg-amber-400"
+                    style={{ animationDelay: `${bar * 110}ms` }}
+                  />
+                ))}
               </div>
-              <p className="text-xs font-semibold text-amber-200">
-                Listening for property details...
+              <p className="text-base font-semibold text-amber-200">
+                Listening (simulated)...
               </p>
-              <p className="mt-1 text-[11px] text-slate-400">
-                &ldquo;Sunview Enclave, 3 BHK, ₹84 lakh, covered parking...&rdquo;
-              </p>
-            </div>
+            </>
           )}
 
           {captureStage === 'snapping' && (
-            <div className="text-center px-4 z-20">
-              <p className="text-xs font-bold text-slate-900">Capturing single snapshot...</p>
-            </div>
+            <p className="text-base font-bold text-neutral-950 z-20">Capturing snapshot...</p>
           )}
 
           {captureStage === 'done' && (
-            <div className="text-center px-4">
-              <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-300">
-                <Check className="h-5 w-5" />
-              </div>
-              <p className="text-xs font-semibold text-emerald-200">
-                Added {CAPTURED_SAMPLE_PROPERTY.shortName} to Portfolio
+            <>
+              <Check className="h-8 w-8 text-teal-400 mb-2" />
+              <p className="text-base font-bold text-teal-200">
+                Added {CAPTURED_SAMPLE_PROPERTY.shortName}
               </p>
-            </div>
+            </>
           )}
         </div>
 
-        {/* Trigger Button */}
         <button
           type="button"
           onClick={handleSimulateCapture}
           disabled={captureStage !== 'idle'}
-          className="mt-3 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-500 disabled:opacity-60 transition-colors"
+          className="flex min-h-12 w-full items-center justify-center rounded-full bg-white px-5 text-base font-semibold text-neutral-950 hover:bg-neutral-100 disabled:opacity-60 transition-colors"
         >
-          <Sparkles className="h-3.5 w-3.5" />
           {alreadyCaptured
-            ? 'Open Captured Sample Property'
+            ? 'Open captured sample property'
             : captureStage === 'idle'
-            ? 'Simulate: "Hey Echo, add this property..."'
+            ? 'Simulate snapshot capture'
             : 'Simulating capture...'}
         </button>
       </div>
 
-      {/* Permission & Hardware Note */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 text-[11px] text-slate-600 space-y-1.5">
-        <div className="flex items-center gap-1.5 font-semibold text-slate-800">
-          <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
-          <span>Site-visit etiquette &amp; Echo limits</span>
-        </div>
-        <p>
-          Photos inside a property always require the owner&rsquo;s or seller&rsquo;s permission.
-        </p>
-        <p className="text-slate-500">
-          Dash Echo captures individual snapshots only (no continuous video) and sends structured records to your phone.
-        </p>
+      <div className="rounded-[24px] bg-[#F5F5F7] p-4 flex items-start gap-3 text-sm text-neutral-700">
+        <ShieldCheck className="h-5 w-5 text-teal-700 shrink-0 mt-0.5" />
+        <span>Indoor photos always require the owner&rsquo;s or seller&rsquo;s permission.</span>
       </div>
     </div>
   )
