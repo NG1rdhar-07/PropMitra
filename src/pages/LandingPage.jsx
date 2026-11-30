@@ -99,8 +99,8 @@ export function LandingPage({ onOpenBuyNow }) {
   }, [])
 
   return (
-    <div className="min-h-screen bg-white md:bg-[#F5F5F7] text-[#0A0A0A]">
-      <div className="mx-auto w-full md:max-w-[480px] min-h-screen bg-white md:shadow-sm">
+    <div className="min-h-screen bg-white md:bg-[#F5F5F7] text-[#0A0A0A] overflow-x-hidden">
+      <div className="mx-auto w-full md:max-w-[480px] min-h-screen bg-white md:shadow-sm overflow-x-hidden">
         {/* Minimal Sticky Header — Live demo button on top right */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-neutral-100 bg-white/95 px-5 backdrop-blur-md">
           <span className="text-base font-bold tracking-tight text-neutral-950">PropMitra</span>
@@ -151,7 +151,7 @@ export function LandingPage({ onOpenBuyNow }) {
               </h2>
             </ScrollReveal>
 
-            <div className="mt-4 -mx-5 px-5 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
+            <div className="mt-4 flex gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar">
               {[
                 { icon: Layers, text: 'Price, maintenance & parking get mixed up' },
                 { icon: MessageSquare, text: 'Photos & notes stay buried in WhatsApp' },
