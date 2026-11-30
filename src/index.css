@@ -16,7 +16,6 @@
   }
 }
 
-/* Hide horizontal scrollbar for clean mobile carousels & card strips */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -25,7 +24,6 @@
   scrollbar-width: none;
 }
 
-/* Simulated Echo listening waveform */
 @keyframes echoWave {
   0%, 100% {
     transform: scaleY(0.35);
@@ -38,4 +36,17 @@
 .echo-bar {
   animation: echoWave 0.75s ease-in-out infinite;
   transform-origin: center;
+}
+
+@keyframes cursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-cursor {
+  animation: cursorBlink 0.9s step-end infinite;
 }

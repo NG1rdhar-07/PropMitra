@@ -254,9 +254,9 @@ export function DemoPage() {
           </div>
         </header>
 
-        {/* Pinned Compact Echo Card (The Star) */}
+        {/* Pinned Compact Echo Card (Clean Light Lavender Shade) */}
         <div className="px-5 pt-3">
-          <div className="rounded-[24px] bg-neutral-950 p-4 text-white space-y-2.5">
+          <div className="rounded-[24px] border border-purple-200/80 bg-gradient-to-br from-[#F5F3FF] to-[#EDE9FE] p-4 text-neutral-950 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {isListening ? (
@@ -264,15 +264,15 @@ export function DemoPage() {
                     {[0, 1, 2, 3, 4].map((bar) => (
                       <span
                         key={bar}
-                        className="echo-bar w-1 h-4 rounded-full bg-amber-400"
+                        className="echo-bar w-1 h-4 rounded-full bg-purple-600"
                         style={{ animationDelay: `${bar * 100}ms` }}
                       />
                     ))}
                   </div>
                 ) : (
-                  <Mic className="h-4 w-4 text-amber-400 shrink-0" />
+                  <Mic className="h-4 w-4 text-purple-700 shrink-0" />
                 )}
-                <span className="text-sm font-semibold text-neutral-300">
+                <span className="text-sm font-semibold text-purple-950">
                   {isListening
                     ? 'Listening...'
                     : guidedStepLabel || 'Dash Echo · Audio'}
@@ -282,7 +282,7 @@ export function DemoPage() {
               <button
                 type="button"
                 onClick={startGuidedDemo}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-semibold text-neutral-950 hover:bg-neutral-100 shrink-0"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-purple-700 px-3.5 text-sm font-semibold text-white hover:bg-purple-800 shrink-0 transition-colors"
               >
                 {guidedPlaying ? (
                   <>
@@ -298,14 +298,14 @@ export function DemoPage() {
               </button>
             </div>
 
-            <p className="text-sm text-neutral-300 leading-snug">
-              <span className="text-neutral-400">You: </span>&ldquo;{echoCard.brokerLine}&rdquo;
+            <p className="text-sm text-neutral-700 leading-snug">
+              <span className="font-medium text-neutral-900">You: </span>&ldquo;{echoCard.brokerLine}&rdquo;
             </p>
 
-            <div className="flex items-start gap-2 rounded-2xl bg-white/10 px-3.5 py-2.5">
-              <Volume2 className="h-4 w-4 text-teal-300 shrink-0 mt-0.5" />
-              <p className="text-sm font-semibold text-teal-200 leading-snug">
-                <span className="text-neutral-300 font-normal">Echo (spoken aloud): </span>
+            <div className="flex items-start gap-2 rounded-2xl border border-purple-200/70 bg-white/90 px-3.5 py-2.5">
+              <Volume2 className="h-4 w-4 text-purple-700 shrink-0 mt-0.5" />
+              <p className="text-sm font-semibold text-purple-950 leading-snug">
+                <span className="text-neutral-600 font-normal">Echo (spoken aloud): </span>
                 &ldquo;{echoCard.echoLine}&rdquo;
               </p>
             </div>

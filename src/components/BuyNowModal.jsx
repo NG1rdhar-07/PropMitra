@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, ShieldCheck, X } from 'lucide-react'
 
@@ -7,28 +7,57 @@ export function BuyNowModal({ isOpen, onClose }) {
   const [name, setName] = useState('')
   const [city, setCity] = useState('Jaipur')
   const [confirmed, setConfirmed] = useState(false)
+  const [mounted, setMounted] = useState(isOpen)
+  const [visible, setVisible] = useState(false)
 
-  if (!isOpen) return null
+  useEffect(() => {
+    if (isOpen) {
+      setMounted(true)
+      const raf = requestAnimationFrame(() => {
+        requestAnimationFrame(() => setVisible(true))
+      })
+      return () => cancelAnimationFrame(raf)
+    } else {
+      setVisible(false)
+      const timer = setTimeout(() => {
+        setMounted(false)
+        setConfirmed(false)
+      }, 260)
+      return () => clearTimeout(timer)
+    }
+  }, [isOpen])
+
+  if (!mounted) return null
 
   function handleSubmit(e) {
     e.preventDefault()
     setConfirmed(true)
   }
 
-  function handleResetAndClose() {
-    setConfirmed(false)
+  function handleClose() {
     setName('')
     onClose()
   }
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neutral-950/60 p-0 sm:p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose()
+      }}
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-all duration-250 ease-out ${
+        visible ? 'bg-neutral-950/60 opacity-100' : 'bg-neutral-950/0 opacity-0'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="buy-now-title"
     >
-      <div className="w-full max-w-[480px] rounded-t-[24px] sm:rounded-[24px] bg-white p-6 pb-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div
+        className={`w-full max-w-[480px] rounded-t-[24px] sm:rounded-[24px] bg-white p-6 pb-8 shadow-2xl max-h-[90vh] overflow-y-auto transition-all duration-250 ease-out ${
+          visible
+            ? 'translate-y-0 scale-100 opacity-100'
+            : 'translate-y-8 sm:translate-y-4 sm:scale-95 opacity-0'
+        }`}
+      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-medium text-neutral-500">
@@ -40,9 +69,9 @@ export function BuyNowModal({ isOpen, onClose }) {
           </div>
           <button
             type="button"
-            onClick={handleResetAndClose}
+            onClick={handleClose}
             aria-label="Close modal"
-            className="flex h-12 w-12 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
+            className="flex h-12 w-12 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950 transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -64,7 +93,7 @@ export function BuyNowModal({ isOpen, onClose }) {
 
             <div className="space-y-2.5">
               <label
-                className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border p-4 cursor-pointer ${
+                className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border p-4 cursor-pointer transition-colors ${
                   plan === 'bundle'
                     ? 'border-neutral-950 bg-[#F5F5F7]'
                     : 'border-neutral-200 bg-white'
@@ -87,7 +116,7 @@ export function BuyNowModal({ isOpen, onClose }) {
               </label>
 
               <label
-                className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border p-4 cursor-pointer ${
+                className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border p-4 cursor-pointer transition-colors ${
                   plan === 'software'
                     ? 'border-neutral-950 bg-[#F5F5F7]'
                     : 'border-neutral-200 bg-white'
@@ -161,14 +190,14 @@ export function BuyNowModal({ isOpen, onClose }) {
             <div className="space-y-2.5">
               <Link
                 to="/demo"
-                onClick={handleResetAndClose}
+                onClick={handleClose}
                 className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 text-base font-semibold text-white hover:bg-neutral-800"
               >
                 Try live demo
               </Link>
               <button
                 type="button"
-                onClick={handleResetAndClose}
+                onClick={handleClose}
                 className="flex min-h-12 w-full items-center justify-center rounded-full border-2 border-neutral-950 text-base font-semibold text-neutral-950 hover:bg-neutral-50"
               >
                 Back to page
