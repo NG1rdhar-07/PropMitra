@@ -1,32 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
   Columns3,
   MessageSquare,
   Send,
-  Sparkles,
   XCircle,
 } from 'lucide-react'
-import { BUYER_PROFILE } from '../../data/sampleData'
 
 function evaluatePropertyForBuyer(property, buyer) {
-  const isDefaultPriya =
-    buyer.bhk === BUYER_PROFILE.bhk &&
-    buyer.budgetMinLakhs === BUYER_PROFILE.budgetMinLakhs &&
-    buyer.budgetMaxLakhs === BUYER_PROFILE.budgetMaxLakhs &&
-    buyer.parking === BUYER_PROFILE.parking
-
-  if (isDefaultPriya && property.matchStatus) {
-    return {
-      status: property.matchStatus,
-      label: property.matchLabel,
-      reasons: property.matchReasons,
-      mismatches: property.mismatches,
-      missing: property.missingForMatch,
-    }
-  }
-
   const reasons = []
   const mismatches = []
   const missing = []
@@ -55,8 +37,25 @@ function evaluatePropertyForBuyer(property, buyer) {
     mismatches.push(`${property.parking} parking (requested ${buyer.parking})`)
   }
 
+  if (property.notes && property.notes.toLowerCase().includes('natural light') && buyer.lightPreference.toLowerCase().includes('light')) {
+    reasons.push('Buyer noted good natural light and balcony')
+  }
+
+  if (property.notes && property.notes.toLowerCase().includes('road noise')) {
+    mismatches.push('Buyer concern recorded: road noise')
+  }
+
   if (property.maintenanceLabel === 'Not recorded') {
     missing.push('Monthly maintenance: Not recorded')
+  }
+
+  const extras = buyer.extraRequirements || []
+  for (const req of extras) {
+    if (property.notes && property.notes.toLowerCase().includes(req.toLowerCase())) {
+      reasons.push(`Matches added need: ${req}`)
+    } else {
+      missing.push(`${req}: Not recorded`)
+    }
   }
 
   let status = 'strong'
@@ -79,13 +78,9 @@ export function MatchView({
   buyer,
   subView,
   setSubView,
-  onRunMatchVoice,
   onOpenProperty,
 }) {
   const [whatsappSent, setWhatsappSent] = useState(false)
-  const [whatsappDraft, setWhatsappDraft] = useState(
-    `Hi Priya, sharing the top 3 BHK options in Jaipur from our visits:\n\n1. Palm Residency, Tower B — ₹92 lakh (₹3,200/mo maint., Covered parking, good natural light & balcony)\n2. Cedar Grove — ₹96 lakh (Covered parking, maintenance Not recorded yet)\n3. Lakeview Heights — ₹88 lakh (₹2,600/mo maint., Open parking, note: road noise)\n\nLet me know which one you'd like to revisit!`
-  )
 
   const ranked = useMemo(() => {
     return properties
@@ -101,15 +96,22 @@ export function MatchView({
     [ranked]
   )
 
-  function handleRunEchoMatch() {
-    const topMatch = ranked[0]
-    onRunMatchVoice(
-      `Hey Echo, find properties in my portfolio that match ${buyer.name}'s requirements.`,
-      topMatch && topMatch.evalResult.status === 'strong'
-        ? `${topMatch.property.shortName} is the strongest match for ${buyer.name}. Full comparison is on your phone.`
-        : `Found ${comparableProperties.length} matching options for ${buyer.name}.`
-    )
-  }
+  const defaultDraft = useMemo(() => {
+    const lines = ranked
+      .slice(0, 3)
+      .map(
+        ({ property, evalResult }, i) =>
+          `${i + 1}. ${property.name} — ${property.priceLabel} (${property.bhk} BHK, ${property.maintenanceLabel} maint., ${property.parking} parking) [${evalResult.label}]`
+      )
+      .join('\n')
+    return `Hi ${buyer.name}, sharing options from our Jaipur visits:\n\n${lines}\n\nLet me know which one you'd like to revisit!`
+  }, [buyer.name, ranked])
+
+  const [whatsappDraft, setWhatsappDraft] = useState(defaultDraft)
+
+  useEffect(() => {
+    setWhatsappDraft(defaultDraft)
+  }, [defaultDraft])
 
   function handleSendSimulated() {
     setWhatsappSent(true)
@@ -117,7 +119,7 @@ export function MatchView({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="view-enter space-y-4">
       <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3">
         <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
         <p className="text-sm text-neutral-600">
@@ -126,6 +128,9 @@ export function MatchView({
             ? `Up to ₹${buyer.budgetMaxLakhs}L`
             : `₹${buyer.budgetMinLakhs}L–₹${buyer.budgetMaxLakhs}L`}{' '}
           · {buyer.parking}
+          {buyer.extraRequirements?.length
+            ? ` · ${buyer.extraRequirements.join(', ')}`
+            : ''}
         </p>
       </div>
 
@@ -234,7 +239,7 @@ export function MatchView({
             {comparableProperties.length === 0 ? (
               <p className="text-sm text-neutral-600">No matching properties.</p>
             ) : (
-              <table className="w-full min-w-[320px] text-left text-sm border-collapse">
+              <table className="w-full min-w-[300px] text-left text-sm border-collapse">
                 <thead>
                   <tr className="border-b border-neutral-300 text-neutral-600">
                     <th className="py-2 pr-2 font-medium">Field</th>

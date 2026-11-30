@@ -5,15 +5,18 @@ import {
   Camera,
   ChevronDown,
   Clock,
+  Download,
   Eye,
   FileText,
   Mic,
   Plus,
   ShieldAlert,
   Sparkles,
+  X,
 } from 'lucide-react'
 import { SamplePropertyVisual } from '../SamplePropertyVisual'
 import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
+import { generateVisitReportPdf } from '../../utils/pdfReportGenerator'
 
 const QUICK_DETAIL_SPOTS = [
   {
@@ -54,14 +57,16 @@ export function PropertyReportView({
   property,
   onBack,
   onAddDetail,
-  onGenerateReportBanner,
+  onReportDownloaded,
   onAskEcho,
 }) {
   const [showAddForm, setShowAddForm] = useState(false)
   const [noteInput, setNoteInput] = useState('')
   const [attachPhoto, setAttachPhoto] = useState(true)
   const [showMissing, setShowMissing] = useState(false)
-  const [reportGeneratedMsg, setReportGeneratedMsg] = useState(false)
+  const [pdfPromptOpen, setPdfPromptOpen] = useState(false)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
+  const [downloadedNotice, setDownloadedNotice] = useState(false)
 
   const { listening, startListening } = useSpeechRecognition({
     onResult: (transcript) => setNoteInput(transcript),
@@ -109,20 +114,27 @@ export function PropertyReportView({
     setShowAddForm(false)
   }
 
-  function handleGenerateReport() {
-    setReportGeneratedMsg(true)
-    if (onGenerateReportBanner) onGenerateReportBanner(property)
-    setTimeout(() => setReportGeneratedMsg(false), 3000)
+  async function handleDownloadPdf() {
+    setDownloadingPdf(true)
+    try {
+      await generateVisitReportPdf(property)
+      if (onReportDownloaded) onReportDownloaded(property)
+      setDownloadedNotice(true)
+      setTimeout(() => setDownloadedNotice(false), 3500)
+    } finally {
+      setDownloadingPdf(false)
+      setPdfPromptOpen(false)
+    }
   }
 
   return (
-    <div className="space-y-4">
+    <div className="view-enter space-y-4">
       {/* Top Bar with Add Details inside the apartment */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50"
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-50 active:scale-[0.98] transition-all"
         >
           <ArrowLeft className="h-4 w-4" />
           Portfolio
@@ -131,7 +143,7 @@ export function PropertyReportView({
         <button
           type="button"
           onClick={() => setShowAddForm((v) => !v)}
-          className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${
+          className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-sm font-semibold active:scale-[0.98] transition-all ${
             showAddForm
               ? 'bg-neutral-200 text-neutral-950'
               : 'bg-neutral-950 text-white hover:bg-neutral-800'
@@ -144,7 +156,7 @@ export function PropertyReportView({
 
       {/* Inline Add Details Drawer */}
       {showAddForm && (
-        <div className="rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
+        <div className="view-enter rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-base font-bold text-neutral-950">Add to {property.shortName}</p>
             <button
@@ -213,7 +225,7 @@ export function PropertyReportView({
             <h2 className="text-xl font-bold text-neutral-950 leading-snug">{property.name}</h2>
             <p className="text-sm text-neutral-600 mt-0.5">
               {property.visitOrder}
-              {property.reportTimestamp ? ` · Report ${property.reportTimestamp}` : ''}
+              {property.reportTimestamp ? ` · Last PDF ${property.reportTimestamp}` : ''}
             </p>
           </div>
           <span className="shrink-0 rounded-full bg-neutral-950 px-3.5 py-1.5 text-sm font-bold text-white">
@@ -248,7 +260,7 @@ export function PropertyReportView({
         </p>
       </div>
 
-      {/* Alerts / Flagged Issues (only shown if broker flagged defects) */}
+      {/* Alerts / Flagged Issues */}
       {alerts.length > 0 && (
         <div className="rounded-[24px] border border-amber-300 bg-amber-50 p-4 space-y-2">
           <div className="flex items-center gap-2 text-base font-bold text-amber-950">
@@ -265,7 +277,7 @@ export function PropertyReportView({
         </div>
       )}
 
-      {/* Captured Photos with Title Underneath + Broker Review + Sample AI Note */}
+      {/* Captured Photos with Title Underneath + Broker Feedback + Sample AI Note */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
           <Eye className="h-4 w-4" />
@@ -294,7 +306,7 @@ export function PropertyReportView({
                   className="h-32 w-full"
                 />
                 <p className="text-base font-bold text-neutral-950">{item.title || item.label}</p>
-                <p className="text-sm text-neutral-800">{item.note}</p>
+                {item.note && <p className="text-sm text-neutral-800">{item.note}</p>}
                 {item.aiObservation && (
                   <p className="flex items-start gap-2 rounded-xl bg-[#F5F5F7] px-3 py-2 text-sm text-neutral-600">
                     <Sparkles className="h-4 w-4 text-purple-700 shrink-0 mt-0.5" />
@@ -319,7 +331,7 @@ export function PropertyReportView({
         )}
       </div>
 
-      {/* Sequential Broker Voice Notes Timeline */}
+      {/* Sequential Voice Timeline */}
       {timeline.length > 0 && (
         <div className="rounded-[24px] bg-[#F5F5F7] p-4 space-y-2.5">
           <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
@@ -372,27 +384,58 @@ export function PropertyReportView({
         )}
       </div>
 
-      {/* Bottom Report + Ask Echo Actions */}
+      {/* Generate Report -> Prompts to Download PDF */}
       <div className="space-y-2.5">
         <button
           type="button"
-          onClick={handleGenerateReport}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+          onClick={() => setPdfPromptOpen(true)}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-6 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
         >
           <FileText className="h-4 w-4" />
           Generate visit report
         </button>
 
-        {reportGeneratedMsg && (
+        {pdfPromptOpen && (
+          <div className="view-enter rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-base font-bold text-neutral-950">Download PDF Report?</p>
+                <p className="mt-0.5 text-sm text-neutral-700">
+                  Includes {property.shortName}, download timestamp, {photos.length} sample photo(s) with AI notes, broker feedback, issues, and timeline.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPdfPromptOpen(false)}
+                aria-label="Dismiss PDF prompt"
+                className="p-1.5 text-neutral-500 hover:text-neutral-950"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={downloadingPdf}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-purple-700 px-5 text-base font-semibold text-white hover:bg-purple-800 disabled:opacity-60 transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              {downloadingPdf ? 'Generating PDF...' : 'Download PDF Report'}
+            </button>
+          </div>
+        )}
+
+        {downloadedNotice && (
           <p className="rounded-2xl bg-teal-50 border border-teal-200 px-4 py-2.5 text-center text-sm font-semibold text-teal-900">
-            Visit report compiled &amp; saved in portfolio (simulated).
+            PDF downloaded ({property.shortName} visit report).
           </p>
         )}
 
         <button
           type="button"
           onClick={() => onAskEcho(property)}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-neutral-950 bg-white px-6 text-base font-semibold text-neutral-950 hover:bg-neutral-50 transition-colors"
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-neutral-950 bg-white px-6 text-base font-semibold text-neutral-950 hover:bg-neutral-50 active:scale-[0.98] transition-all"
         >
           <Mic className="h-4 w-4" />
           Ask Echo about {property.shortName}

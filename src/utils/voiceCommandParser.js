@@ -6,13 +6,20 @@ function formatTimeNow() {
 
 function detectPhotoCategory(text) {
   const q = text.toLowerCase()
-  if (q.includes('wall') || q.includes('crack') || q.includes('water') || q.includes('drainage') || q.includes('seepage') || q.includes('broken')) {
+  if (
+    q.includes('wall') ||
+    q.includes('crack') ||
+    q.includes('water') ||
+    q.includes('drainage') ||
+    q.includes('seepage') ||
+    q.includes('broken')
+  ) {
     return {
       photoType: 'wall',
       title: 'Sample · Wall Inspection',
       accent: '#B45309',
       aiObservation:
-        'Sample photo note: surface unevenness or moisture mark is highlighted in the sample frame; verify physically.',
+        'Sample photo note: surface unevenness or moisture mark visible; verify physically.',
     }
   }
   if (q.includes('balcony')) {
@@ -20,8 +27,7 @@ function detectPhotoCategory(text) {
       photoType: 'balcony',
       title: 'Sample · Balcony View',
       accent: '#0F766E',
-      aiObservation:
-        'Sample photo note: open balcony railing and daylight visible in the sample frame.',
+      aiObservation: 'Sample photo note: balcony railing and daylight visible in sample frame.',
     }
   }
   if (q.includes('parking')) {
@@ -29,8 +35,7 @@ function detectPhotoCategory(text) {
       photoType: 'parking',
       title: 'Sample · Parking Lot',
       accent: '#0369A1',
-      aiObservation:
-        'Sample photo note: covered bay markings visible in the sample frame; exact slot dimensions Not recorded.',
+      aiObservation: 'Sample photo note: parking bay markings visible; exact dimensions Not recorded.',
     }
   }
   if (q.includes('bathroom') || q.includes('washroom') || q.includes('bath')) {
@@ -38,16 +43,14 @@ function detectPhotoCategory(text) {
       photoType: 'bathroom',
       title: 'Sample · Bathroom',
       accent: '#0284C7',
-      aiObservation:
-        'Sample photo note: tiled bathroom fixtures visible in the sample frame.',
+      aiObservation: 'Sample photo note: tiled bathroom fixtures visible in sample frame.',
     }
   }
   return {
     photoType: 'interior',
     title: 'Sample · Room Snapshot',
     accent: '#6D28D9',
-    aiObservation:
-      'Sample photo note: interior room layout captured in sample frame; exact measurements Not recorded.',
+    aiObservation: 'Sample photo note: interior view captured; measurements Not recorded.',
   }
 }
 
@@ -58,20 +61,55 @@ function hasIssueKeywords(text) {
 }
 
 function extractVenueName(raw) {
-  const patterns = [
-    /(?:visiting(?:\s+to)?(?:\s+a)?\s+new\s+place|venue\s+is|location\s+is|address\s+is|building\s+is|at)\s*[:,-]?\s*(.+)$/i,
+  const cleaned = raw
+    .replace(/^(?:hey\s+echo[,.]?\s*)/i, '')
+    .replace(
+      /^(?:please\s+)?(?:i'?m\s+visiting(?:\s+to)?(?:\s+a)?\s+new\s+place|add\s+(?:a\s+)?(?:new\s+)?(?:property|building|apartment|plot)(?:\s+called|\s+named)?|visiting|venue\s+is|location\s+is|address\s+is)\s*[:,-]?\s*/i,
+      ''
+    )
+    .replace(/,?\s*\d+\s*bhk.*$/i, '')
+    .replace(/,?\s*(?:₹|rs\.?)?\s*\d+\s*(?:lakh|lac|crore|cr).*$/i, '')
+    .replace(/,?\s*(?:covered|open)\s+parking.*$/i, '')
+    .replace(/[.!?]+$/, '')
+    .trim()
+
+  return cleaned.length >= 3 ? cleaned : 'Silver Oak Residency, Block 2'
+}
+
+function extractExtraRequirements(text) {
+  const extras = []
+  const q = text.toLowerCase()
+
+  const knownFeatures = [
+    { pattern: /small\s+park|park\s+in|garden/i, label: 'Small park' },
+    { pattern: /\bbalcony\b/i, label: 'Balcony' },
+    { pattern: /\bgym\b/i, label: 'Gym' },
+    { pattern: /\blift\b|\belevator\b/i, label: 'Lift' },
+    { pattern: /\bmetro\b/i, label: 'Near metro' },
+    { pattern: /\bquiet\b/i, label: 'Quiet street' },
+    { pattern: /\bcorner\b/i, label: 'Corner unit' },
+    { pattern: /\bsecurity\b|\bgated\b/i, label: 'Gated security' },
   ]
-  for (const re of patterns) {
-    const m = raw.match(re)
-    if (m && m[1]) {
-      const cleaned = m[1]
-        .replace(/^(?:called|named)\s+/i, '')
-        .replace(/[.!?]+$/, '')
-        .trim()
-      if (cleaned.length >= 3) return cleaned
+
+  for (const feat of knownFeatures) {
+    if (feat.pattern.test(q)) {
+      extras.push(feat.label)
     }
   }
-  return 'Silver Oak Residency, Building 2'
+
+  if (extras.length === 0) {
+    const m = text.match(/(?:needs?|wants?|requires?|add(?:\s+requirement)?)\s+(?:a|an)?\s*([^.,]+)$/i)
+    if (m && m[1]) {
+      const candidate = m[1]
+        .replace(/\b(?:\d+\s*bhk|under\s+\d+.*|covered\s+parking|open\s+parking|any\s+parking)\b/gi, '')
+        .trim()
+      if (candidate.length >= 3 && candidate.length <= 32) {
+        extras.push(candidate.charAt(0).toUpperCase() + candidate.slice(1))
+      }
+    }
+  }
+
+  return extras
 }
 
 export function parseSimulatedVoiceCommand(rawText, activeProperty) {
@@ -80,21 +118,28 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
   const time = formatTimeNow()
 
   // 1. Report generation request
-  if (/generate.*report|create.*report|final report|show.*report/i.test(q)) {
+  if (/generate.*report|create.*report|final report|download.*report/i.test(q)) {
     return {
       type: 'generate_report',
       time,
       brokerLine: text,
       echoLine: activeProperty
-        ? `Generated the full visit report for ${activeProperty.shortName} with your timeline and sample photos.`
-        : 'Generated the visit report for your active property.',
+        ? `Visit report ready for ${activeProperty.shortName}. Tap Download PDF to save.`
+        : 'Visit report ready. Tap Download PDF to save.',
     }
   }
 
-  // 2. Priya / buyer requirement change
+  // 2. Buyer requirement updates (Priya, Rohan, or generic buyer update)
   if (
-    q.includes('priya') &&
-    /(change|update|modify|want|need|budget|bhk|parking|under|crore|lakh|suggest|best)/i.test(q)
+    (q.includes('priya') ||
+      q.includes('rohan') ||
+      q.includes('requirement') ||
+      q.includes('park') ||
+      q.includes('budget')) &&
+    /(change|update|modify|want|need|budget|bhk|parking|under|crore|lakh|suggest|best|park|balcony|gym|lift|metro|quiet|add)/i.test(
+      q
+    ) &&
+    !/(visiting|new place|new building|add property|add building)/i.test(q)
   ) {
     const updates = {}
     const bhkMatch = q.match(/(\d)\s*bhk/)
@@ -119,10 +164,16 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
       updates.parking = 'Covered'
     }
 
+    const extraRequirements = extractExtraRequirements(text)
+    if (extraRequirements.length > 0) {
+      updates.addExtras = extraRequirements
+    }
+
     const summaryParts = []
     if (updates.bhk) summaryParts.push(`${updates.bhk} BHK`)
     if (updates.budgetMaxLakhs) summaryParts.push(`up to ₹${updates.budgetMaxLakhs}L`)
     if (updates.parking) summaryParts.push(`${updates.parking} parking`)
+    if (extraRequirements.length > 0) summaryParts.push(extraRequirements.join(', '))
 
     return {
       type: 'update_buyer',
@@ -130,32 +181,41 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
       brokerLine: text,
       updates,
       echoLine: summaryParts.length
-        ? `Updated Priya to ${summaryParts.join(', ')}. Showing the best matches on your phone.`
-        : `Updated Priya's requirements and refreshed ranked matches on your phone.`,
+        ? `Updated requirements (${summaryParts.join(', ')}).`
+        : 'Updated buyer requirements.',
     }
   }
 
-  // 3. Start a new place / site visit
+  // 3. Add a new building / property / site visit
   if (
-    /(visiting|new place|new venue|new property|arrived at|location is|venue is)/i.test(q) &&
-    !/capture|take|click|snap/i.test(q)
+    /(visiting|new place|new venue|new property|new building|add property|add building|add apartment|arrived at|location is|venue is)/i.test(
+      q
+    )
   ) {
     const venue = extractVenueName(text)
     const priceMatch = q.match(/(\d+)\s*(?:lakh|lac)/)
     const bhkMatch = q.match(/(\d)\s*bhk/)
+    const parking = q.includes('covered')
+      ? 'Covered'
+      : q.includes('open')
+      ? 'Open'
+      : 'Not recorded'
+    const priceNum = priceMatch ? Number(priceMatch[1]) : 85
+
     return {
       type: 'new_visit',
       time,
       brokerLine: text,
       venue,
-      priceLakhs: priceMatch ? Number(priceMatch[1]) : 84,
+      priceLakhs: priceNum,
       priceLabel: priceMatch ? `₹${priceMatch[1]} lakh` : 'Not recorded',
       bhk: bhkMatch ? Number(bhkMatch[1]) : 3,
-      echoLine: `Visit started for ${venue}. Say capture or add an observation anytime.`,
+      parking,
+      echoLine: `Added ${venue} to your portfolio.`,
     }
   }
 
-  // 4. Recall presets (Section 7) — check before capture if asking a question
+  // 4. Recall presets
   if (q.includes('maintenance') && q.includes('palm')) {
     return { type: 'recall_preset', preset: VOICE_QA_PRESETS[0], time }
   }
@@ -191,7 +251,10 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
 
     const cleanNote = text
       .replace(/^(?:hey\s+echo[,.]?\s*)/i, '')
-      .replace(/^(?:please\s+)?(?:capture|take|click|snap)\s+(?:an?\s+)?(?:image|photo|pic)(?:\s+of)?(?:\s+this)?\s*/i, '')
+      .replace(
+        /^(?:please\s+)?(?:capture|take|click|snap)\s+(?:an?\s+)?(?:image|photo|pic)(?:\s+of)?(?:\s+this)?\s*/i,
+        ''
+      )
       .trim()
 
     const displayNote = cleanNote
@@ -216,8 +279,8 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
       parkingUpdate,
       isIssue,
       echoLine: isIssue
-        ? `Saved ${category.title.replace('Sample · ', '')} photo and flagged this alert in the apartment report.`
-        : `Saved ${category.title.replace('Sample · ', '')} photo and note to your apartment record.`,
+        ? `Saved ${category.title.replace('Sample · ', '')} photo and flagged this alert in the report.`
+        : `Saved ${category.title.replace('Sample · ', '')} photo and note to your apartment.`,
     }
   }
 
@@ -230,6 +293,6 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     isIssue: hasIssueKeywords(text),
     echoLine: activeProperty
       ? `Added voice note to ${activeProperty.shortName}.`
-      : 'Added voice note to your active visit.',
+      : 'Added voice note.',
   }
 }

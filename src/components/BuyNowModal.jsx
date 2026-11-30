@@ -22,7 +22,7 @@ export function BuyNowModal({ isOpen, onClose }) {
       const timer = setTimeout(() => {
         setMounted(false)
         setConfirmed(false)
-      }, 260)
+      }, 340)
       return () => clearTimeout(timer)
     }
   }, [isOpen])
@@ -44,7 +44,7 @@ export function BuyNowModal({ isOpen, onClose }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose()
       }}
-      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-all duration-250 ease-out ${
+      className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-xs transition-all duration-300 ease-out ${
         visible ? 'bg-neutral-950/60 opacity-100' : 'bg-neutral-950/0 opacity-0'
       }`}
       role="dialog"
@@ -52,10 +52,10 @@ export function BuyNowModal({ isOpen, onClose }) {
       aria-labelledby="buy-now-title"
     >
       <div
-        className={`w-full max-w-[480px] rounded-t-[24px] sm:rounded-[24px] bg-white p-6 pb-8 shadow-2xl max-h-[90vh] overflow-y-auto transition-all duration-250 ease-out ${
+        className={`w-full max-w-[480px] rounded-t-[24px] sm:rounded-[24px] bg-white p-6 pb-8 shadow-2xl max-h-[90vh] overflow-y-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible
             ? 'translate-y-0 scale-100 opacity-100'
-            : 'translate-y-8 sm:translate-y-4 sm:scale-95 opacity-0'
+            : 'translate-y-12 sm:translate-y-6 sm:scale-95 opacity-0'
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -169,7 +169,7 @@ export function BuyNowModal({ isOpen, onClose }) {
 
             <button
               type="submit"
-              className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 text-base font-semibold text-white hover:bg-neutral-800 transition-colors"
+              className="flex min-h-12 w-full items-center justify-center rounded-full bg-neutral-950 text-base font-semibold text-white hover:bg-neutral-800 active:scale-[0.98] transition-all"
             >
               Confirm simulated early access
             </button>

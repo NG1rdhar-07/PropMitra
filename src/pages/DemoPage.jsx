@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -6,15 +6,14 @@ import {
   Columns3,
   Home,
   Mic,
-  Play,
   RotateCcw,
   Search,
-  Square,
+  Send,
   User,
+  X,
 } from 'lucide-react'
 import {
-  BUYER_PROFILE,
-  CAPTURED_SAMPLE_PROPERTY,
+  INITIAL_BUYERS,
   INITIAL_PROPERTIES,
   VOICE_QA_PRESETS,
 } from '../data/sampleData'
@@ -24,17 +23,20 @@ import { VoiceRecallView } from '../components/prototype/VoiceRecallView'
 import { BuyersView } from '../components/prototype/BuyersView'
 import { MatchView } from '../components/prototype/MatchView'
 import { parseSimulatedVoiceCommand } from '../utils/voiceCommandParser'
+import { useSpeechRecognition } from '../utils/useSpeechRecognition'
 
 const FILTER_OPTIONS = [
   { id: 'all', label: 'All' },
   { id: '3bhk', label: '3 BHK' },
+  { id: '2bhk', label: '2 BHK' },
   { id: 'covered', label: 'Covered' },
   { id: 'under90', label: 'Under ₹90L' },
 ]
 
 export function DemoPage() {
   const [properties, setProperties] = useState(INITIAL_PROPERTIES)
-  const [buyer, setBuyer] = useState(BUYER_PROFILE)
+  const [buyers, setBuyers] = useState(INITIAL_BUYERS)
+  const [activeBuyerId, setActiveBuyerId] = useState(INITIAL_BUYERS[0].id)
   const [activeTab, setActiveTab] = useState('portfolio')
   const [viewingPropertyId, setViewingPropertyId] = useState(null)
   const [matchSubView, setMatchSubView] = useState('ranked')
@@ -42,27 +44,18 @@ export function DemoPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
 
+  const [showAddByMic, setShowAddByMic] = useState(false)
+  const [addBuildingInput, setAddBuildingInput] = useState('')
+
   const [isListening, setIsListening] = useState(false)
-  const [activeEcho, setActiveEcho] = useState({
-    prompt: VOICE_QA_PRESETS[0].prompt,
-    spokenReply: VOICE_QA_PRESETS[0].spokenReply,
-    phoneTitle: VOICE_QA_PRESETS[0].phoneTitle,
-    phoneDetail: VOICE_QA_PRESETS[0].phoneDetail,
-    propertyId: VOICE_QA_PRESETS[0].propertyId,
-  })
+  const [hasSpokenOnce, setHasSpokenOnce] = useState(false)
+  const [activeEcho, setActiveEcho] = useState(null)
+  const timerRef = useRef(null)
 
-  const [guidedPlaying, setGuidedPlaying] = useState(false)
-  const [guidedStepLabel, setGuidedStepLabel] = useState('')
-  const timersRef = useRef([])
-
-  function clearGuidedTimers() {
-    timersRef.current.forEach((id) => clearTimeout(id))
-    timersRef.current = []
-  }
-
-  useEffect(() => {
-    return () => clearGuidedTimers()
-  }, [])
+  const activeBuyer = useMemo(
+    () => buyers.find((b) => b.id === activeBuyerId) || buyers[0],
+    [buyers, activeBuyerId]
+  )
 
   const viewingProperty = useMemo(
     () => properties.find((p) => p.id === viewingPropertyId) || null,
@@ -73,6 +66,7 @@ export function DemoPage() {
     const q = searchQuery.trim().toLowerCase()
     return properties.filter((item) => {
       if (activeFilter === '3bhk' && item.bhk !== 3) return false
+      if (activeFilter === '2bhk' && item.bhk !== 2) return false
       if (activeFilter === 'covered' && item.parking !== 'Covered') return false
       if (activeFilter === 'under90' && item.priceLakhs >= 90) return false
 
@@ -87,29 +81,30 @@ export function DemoPage() {
     })
   }, [properties, searchQuery, activeFilter])
 
-  function stopGuidedDemo() {
-    clearGuidedTimers()
-    setGuidedPlaying(false)
-    setGuidedStepLabel('')
-    setIsListening(false)
-  }
-
   function handleReset() {
-    stopGuidedDemo()
+    if (timerRef.current) clearTimeout(timerRef.current)
     setProperties(INITIAL_PROPERTIES)
-    setBuyer(BUYER_PROFILE)
+    setBuyers(INITIAL_BUYERS)
+    setActiveBuyerId(INITIAL_BUYERS[0].id)
     setActiveTab('portfolio')
     setViewingPropertyId(null)
     setMatchSubView('ranked')
     setSearchQuery('')
     setActiveFilter('all')
-    setActiveEcho({
-      prompt: VOICE_QA_PRESETS[0].prompt,
-      spokenReply: VOICE_QA_PRESETS[0].spokenReply,
-      phoneTitle: VOICE_QA_PRESETS[0].phoneTitle,
-      phoneDetail: VOICE_QA_PRESETS[0].phoneDetail,
-      propertyId: VOICE_QA_PRESETS[0].propertyId,
-    })
+    setShowAddByMic(false)
+    setAddBuildingInput('')
+    setIsListening(false)
+    setHasSpokenOnce(false)
+    setActiveEcho(null)
+  }
+
+  function handleUpdateBuyer(buyerId, patch) {
+    setBuyers((prev) => prev.map((b) => (b.id === buyerId ? { ...b, ...patch } : b)))
+  }
+
+  function handleAddBuyer(newBuyer) {
+    setBuyers((prev) => [...prev, newBuyer])
+    setActiveBuyerId(newBuyer.id)
   }
 
   function handleAddDetailToProperty(targetId, detail) {
@@ -132,10 +127,7 @@ export function DemoPage() {
             ]
           : p.capturedPhotos || []
 
-        const nextAlerts = detail.isIssue
-          ? [...(p.alerts || []), detail.note]
-          : p.alerts || []
-
+        const nextAlerts = detail.isIssue ? [...(p.alerts || []), detail.note] : p.alerts || []
         const nextTimeline = [
           ...(p.voiceTimeline || []),
           { time, text: detail.brokerLine || detail.note },
@@ -156,16 +148,72 @@ export function DemoPage() {
     )
   }
 
+  const createPropertyFromText = useCallback((rawText) => {
+    const text = rawText.trim()
+    if (!text) return null
+    const parsed = parseSimulatedVoiceCommand(
+      /(visiting|add|new)/i.test(text) ? text : `Add building ${text}`,
+      null
+    )
+    const venue = parsed.type === 'new_visit' ? parsed.venue : text
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    const newVisitProp = {
+      id: `visit-${Date.now()}`,
+      name: venue,
+      shortName: venue.split(',')[0],
+      priceLakhs: parsed.priceLakhs || 85,
+      priceLabel: parsed.priceLabel || 'Not recorded',
+      maintenanceMonthly: null,
+      maintenanceLabel: 'Not recorded',
+      bhk: parsed.bhk || 3,
+      parking: parsed.parking || 'Not recorded',
+      notes: 'Added to portfolio via voice/input',
+      visitOrder: 'Just added',
+      photoType: 'balcony',
+      photoLabel: 'Sample property view',
+      photoAccent: '#6D28D9',
+      photoObservations: ['Open report and tap Add Details to capture site observations.'],
+      capturedPhotos: [],
+      voiceTimeline: [{ time, text }],
+      alerts: [],
+      missingOrUnverified: [
+        'Monthly maintenance: Not recorded',
+        'Carpet / super built-up area: Not recorded',
+        'Legal title, RERA & structural condition: Not verified',
+      ],
+    }
+    setProperties((prev) => [newVisitProp, ...prev])
+    return newVisitProp
+  }, [])
+
+  const {
+    listening: portfolioMicListening,
+    speechStatus: portfolioSpeechStatus,
+    startListening: startPortfolioMic,
+  } = useSpeechRecognition({
+    onResult: (transcript) => {
+      const added = createPropertyFromText(transcript)
+      if (added) {
+        setShowAddByMic(false)
+        setViewingPropertyId(added.id)
+      }
+    },
+    onUnsupportedOrDenied: () => {
+      setAddBuildingInput('Silver Oak, Block 2, 3 BHK, 85 lakh, covered parking')
+    },
+  })
+
   function handleVoiceInput(rawText) {
     const text = rawText.trim()
     if (!text) return
-    stopGuidedDemo()
+    if (timerRef.current) clearTimeout(timerRef.current)
     setIsListening(true)
+    setHasSpokenOnce(true)
 
     const targetProperty = viewingProperty || properties[0]
     const parsed = parseSimulatedVoiceCommand(text, targetProperty)
 
-    const t = setTimeout(() => {
+    timerRef.current = setTimeout(() => {
       setIsListening(false)
 
       if (parsed.type === 'recall_preset') {
@@ -174,55 +222,33 @@ export function DemoPage() {
       }
 
       if (parsed.type === 'update_buyer') {
-        setBuyer((b) => ({ ...b, ...parsed.updates }))
+        const existingExtras = activeBuyer.extraRequirements || []
+        const newExtras = parsed.updates.addExtras || []
+        const mergedExtras = [...existingExtras]
+        for (const item of newExtras) {
+          if (!mergedExtras.some((e) => e.toLowerCase() === item.toLowerCase())) {
+            mergedExtras.push(item)
+          }
+        }
+        const patch = { ...parsed.updates }
+        delete patch.addExtras
+        if (newExtras.length > 0) patch.extraRequirements = mergedExtras
+
+        handleUpdateBuyer(activeBuyer.id, patch)
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          phoneTitle: "Updated Priya's requirements",
-          phoneDetail: 'Tap View matches to see updated ranking.',
           opensTab: 'matches',
         })
         return
       }
 
       if (parsed.type === 'new_visit') {
-        const newVisitProp = {
-          id: `visit-${Date.now()}`,
-          name: parsed.venue,
-          shortName: parsed.venue.split(',')[0],
-          priceLakhs: parsed.priceLakhs,
-          priceLabel: parsed.priceLabel,
-          maintenanceMonthly: null,
-          maintenanceLabel: 'Not recorded',
-          bhk: parsed.bhk,
-          parking: 'Not recorded',
-          notes: 'Site visit started via Echo',
-          visitOrder: 'Just visited',
-          photoType: 'balcony',
-          photoLabel: 'Sample visit snapshot',
-          photoAccent: '#6D28D9',
-          photoObservations: ['No spot photos captured yet. Open report and tap Add Details.'],
-          capturedPhotos: [],
-          voiceTimeline: [{ time: parsed.time, text: parsed.brokerLine }],
-          alerts: [],
-          missingOrUnverified: [
-            'Monthly maintenance: Not recorded',
-            'Carpet / super built-up area: Not recorded',
-            'Legal title, RERA & structural condition: Not verified',
-          ],
-          matchStatus: 'partial',
-          matchLabel: 'Partial match',
-          matchReasons: [`${parsed.bhk} BHK`],
-          mismatches: [],
-          missingForMatch: ['Monthly maintenance: Not recorded'],
-        }
-        setProperties((prev) => [newVisitProp, ...prev])
+        const added = createPropertyFromText(text)
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          phoneTitle: `Added ${newVisitProp.name}`,
-          phoneDetail: 'Opened in Portfolio. Tap Open report to add photos and details.',
-          propertyId: newVisitProp.id,
+          propertyId: added?.id,
         })
         return
       }
@@ -242,33 +268,15 @@ export function DemoPage() {
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          phoneTitle: `${targetProperty.shortName} updated`,
-          phoneDetail: parsed.photo.note,
           propertyId: targetProperty.id,
         })
         return
       }
 
       if (parsed.type === 'generate_report') {
-        setProperties((prev) =>
-          prev.map((p) =>
-            p.id === targetProperty.id
-              ? {
-                  ...p,
-                  reportTimestamp: parsed.time,
-                  voiceTimeline: [
-                    ...(p.voiceTimeline || []),
-                    { time: parsed.time, text: parsed.brokerLine },
-                  ],
-                }
-              : p
-          )
-        )
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          phoneTitle: `${targetProperty.shortName} report ready`,
-          phoneDetail: `Compiled at ${parsed.time}.`,
           propertyId: targetProperty.id,
         })
         return
@@ -283,83 +291,37 @@ export function DemoPage() {
       setActiveEcho({
         prompt: parsed.brokerLine,
         spokenReply: parsed.echoLine,
-        phoneTitle: `${targetProperty.shortName} note added`,
-        phoneDetail: parsed.note,
         propertyId: targetProperty.id,
       })
-    }, 500)
-
-    timersRef.current.push(t)
+    }, 450)
   }
 
   function handleBuyerVoicePreference(text) {
-    const parsed = parseSimulatedVoiceCommand(`Priya ${text}`, null)
-    if (parsed.type === 'update_buyer' && Object.keys(parsed.updates).length > 0) {
-      setBuyer((b) => ({ ...b, ...parsed.updates }))
-      return parsed.echoLine
+    const parsed = parseSimulatedVoiceCommand(`${activeBuyer.name} ${text}`, null)
+    if (parsed.type === 'update_buyer') {
+      const existingExtras = activeBuyer.extraRequirements || []
+      const newExtras = parsed.updates.addExtras || []
+      const mergedExtras = [...existingExtras]
+      for (const item of newExtras) {
+        if (!mergedExtras.some((e) => e.toLowerCase() === item.toLowerCase())) {
+          mergedExtras.push(item)
+        }
+      }
+      const patch = { ...parsed.updates }
+      delete patch.addExtras
+      if (newExtras.length > 0) patch.extraRequirements = mergedExtras
+
+      if (Object.keys(patch).length > 0) {
+        handleUpdateBuyer(activeBuyer.id, patch)
+        return parsed.echoLine
+      }
     }
-    return 'Try saying e.g. "2 BHK under 80 lakh, any parking".'
+    return 'Try e.g. "2 BHK under 80 lakh" or "needs a small park".'
   }
 
   function handleOpenProperty(property) {
-    stopGuidedDemo()
     setViewingPropertyId(property.id)
     setActiveTab('portfolio')
-  }
-
-  function startGuidedDemo() {
-    if (guidedPlaying) {
-      stopGuidedDemo()
-      return
-    }
-    handleReset()
-    setGuidedPlaying(true)
-
-    // 1. Add sample capture & open report
-    setGuidedStepLabel('1/5 · Added Sunview Enclave')
-    setProperties((prev) =>
-      prev.some((p) => p.id === CAPTURED_SAMPLE_PROPERTY.id)
-        ? prev
-        : [CAPTURED_SAMPLE_PROPERTY, ...prev]
-    )
-    setActiveTab('portfolio')
-    setViewingPropertyId(CAPTURED_SAMPLE_PROPERTY.id)
-
-    // 2. Voice recall
-    timersRef.current.push(
-      setTimeout(() => {
-        setGuidedStepLabel('2/5 · Recall: Palm Residency ₹3,200/mo')
-        setViewingPropertyId(null)
-        setActiveTab('voice')
-        setActiveEcho(VOICE_QA_PRESETS[0])
-      }, 2800)
-    )
-
-    // 3. Buyer match
-    timersRef.current.push(
-      setTimeout(() => {
-        setGuidedStepLabel('3/5 · Ranked matches for Priya')
-        setActiveTab('matches')
-        setMatchSubView('ranked')
-      }, 5800)
-    )
-
-    // 4. Compare + Draft
-    timersRef.current.push(
-      setTimeout(() => {
-        setGuidedStepLabel('4/5 · Side-by-side comparison')
-        setActiveTab('matches')
-        setMatchSubView('compare')
-      }, 8800)
-    )
-
-    // 5. Done
-    timersRef.current.push(
-      setTimeout(() => {
-        setGuidedStepLabel('5/5 · WhatsApp draft ready')
-        setGuidedPlaying(false)
-      }, 11000)
-    )
   }
 
   const showPortfolioList = activeTab === 'portfolio' && !viewingProperty
@@ -368,27 +330,27 @@ export function DemoPage() {
     <div className="min-h-dvh bg-white md:bg-[#F5F5F7] text-[#0A0A0A] overflow-x-hidden">
       <div className="mx-auto flex min-h-dvh w-full md:max-w-[480px] flex-col bg-white md:shadow-sm overflow-x-hidden">
         {/* Slim Native-App Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1.5 border-b border-neutral-200 bg-white/95 px-3 backdrop-blur-md">
-          <div className="flex items-center gap-1 shrink-0">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1 border-b border-neutral-200 bg-white/95 px-2 backdrop-blur-md">
+          <div className="flex items-center gap-0.5 shrink-0">
             <Link
               to="/"
               aria-label="Back to landing page"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-800 hover:bg-neutral-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-800 hover:bg-neutral-100"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <span className="text-base font-bold text-neutral-950 whitespace-nowrap">PropMitra</span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="rounded-full bg-[#F5F5F7] px-2.5 py-1 text-sm font-medium text-neutral-700 whitespace-nowrap">
+          <div className="flex items-center gap-0.5 shrink-0">
+            <span className="rounded-full bg-[#F5F5F7] px-2 py-1 text-sm font-medium text-neutral-700 whitespace-nowrap">
               Concept · simulated data
             </span>
             <button
               type="button"
               onClick={handleReset}
               aria-label="Reset simulated data"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-100"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -397,41 +359,86 @@ export function DemoPage() {
 
         {/* Main Screen Body */}
         <main className="flex-1 px-5 pt-4 pb-28">
-          {/* Compact status pill ONLY while Guided Demo is actively playing */}
-          {(guidedPlaying || guidedStepLabel) && (
-            <div className="mb-3 flex items-center justify-between gap-2 rounded-full border border-purple-200 bg-[#F5F3FF] px-4 py-2">
-              <span className="text-sm font-semibold text-purple-950 truncate">
-                {guidedStepLabel}
-              </span>
-              {guidedPlaying && (
-                <button
-                  type="button"
-                  onClick={stopGuidedDemo}
-                  className="inline-flex items-center gap-1 rounded-full bg-purple-700 px-3 py-1 text-sm font-semibold text-white shrink-0"
-                >
-                  <Square className="h-3 w-3 fill-current" />
-                  Stop
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* PORTFOLIO LIST: Small Guided Demo button + Search + Filters + Cards */}
+          {/* PORTFOLIO LIST: Mic button to add new building + Search + Filters + Cards */}
           {showPortfolioList && (
-            <div className="space-y-4">
+            <div className="view-enter space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h1 className="text-xl font-bold text-neutral-950">Portfolio</h1>
                 <button
                   type="button"
-                  onClick={startGuidedDemo}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-purple-700 px-3.5 text-sm font-semibold text-white hover:bg-purple-800 transition-colors"
+                  onClick={() => setShowAddByMic((v) => !v)}
+                  aria-label="Add new property by voice"
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-all active:scale-95 ${
+                    showAddByMic
+                      ? 'bg-purple-900 text-white'
+                      : 'bg-purple-700 text-white hover:bg-purple-800'
+                  }`}
                 >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Guided Demo
+                  <Mic className="h-4 w-4" />
+                  Add Property
                 </button>
               </div>
 
-              {/* Search Bar (No Capture button here) */}
+              {/* Inline Mic / Input Panel to add new building right on Portfolio */}
+              {showAddByMic && (
+                <div className="view-enter rounded-[24px] border border-purple-200 bg-[#F5F3FF] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={startPortfolioMic}
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-white transition-colors ${
+                        portfolioMicListening ? 'bg-purple-900' : 'bg-purple-700 hover:bg-purple-800'
+                      }`}
+                    >
+                      <Mic className="h-4 w-4" />
+                      {portfolioMicListening ? 'Listening...' : 'Speak property details'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddByMic(false)}
+                      aria-label="Close add property panel"
+                      className="p-1 text-neutral-600 hover:text-neutral-950"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  {portfolioSpeechStatus && (
+                    <p className="text-sm text-purple-900">{portfolioSpeechStatus}</p>
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      const added = createPropertyFromText(addBuildingInput)
+                      if (added) {
+                        setAddBuildingInput('')
+                        setShowAddByMic(false)
+                        setViewingPropertyId(added.id)
+                      }
+                    }}
+                    className="flex items-center gap-2 min-w-0"
+                  >
+                    <input
+                      type="text"
+                      value={addBuildingInput}
+                      onChange={(e) => setAddBuildingInput(e.target.value)}
+                      placeholder="e.g. Silver Oak, 3 BHK, 85 lakh, covered"
+                      aria-label="New property details"
+                      className="min-h-11 min-w-0 flex-1 rounded-full border border-purple-200 bg-white px-4 text-sm text-neutral-950 placeholder:text-neutral-400 focus:border-purple-700 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      aria-label="Save new property"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-white hover:bg-neutral-800"
+                    >
+                      <Send className="h-4 w-4" />
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* Search Bar */}
               <div className="relative">
                 <Search className="h-4 w-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -480,7 +487,7 @@ export function DemoPage() {
                       key={property.id}
                       type="button"
                       onClick={() => handleOpenProperty(property)}
-                      className="w-full text-left rounded-[24px] border border-neutral-200 bg-white p-4 hover:border-neutral-400 transition-colors space-y-3"
+                      className="w-full text-left rounded-[24px] border border-neutral-200 bg-white p-4 hover:border-neutral-400 active:scale-[0.985] transition-all duration-200 space-y-3"
                     >
                       <SamplePropertyVisual property={property} className="h-32 w-full" />
 
@@ -518,13 +525,14 @@ export function DemoPage() {
             </div>
           )}
 
-          {/* APARTMENT REPORT VIEW (No purple top box, no Guided Demo) */}
+          {/* APARTMENT REPORT VIEW */}
           {activeTab === 'portfolio' && viewingProperty && (
             <PropertyReportView
+              key={viewingProperty.id}
               property={viewingProperty}
               onBack={() => setViewingPropertyId(null)}
               onAddDetail={handleAddDetailToProperty}
-              onGenerateReportBanner={(prop) => {
+              onReportDownloaded={(prop) => {
                 const time = new Date().toLocaleTimeString([], {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -543,45 +551,48 @@ export function DemoPage() {
             />
           )}
 
-          {/* VOICE TAB (No upper box, single clean mic + pick question) */}
+          {/* VOICE TAB */}
           {activeTab === 'voice' && (
             <VoiceRecallView
               onVoiceInput={handleVoiceInput}
               activeEcho={activeEcho}
               isListening={isListening}
+              hasSpokenOnce={hasSpokenOnce}
               onOpenPropertyById={(id) => {
                 const found = properties.find((p) => p.id === id)
                 if (found) handleOpenProperty(found)
               }}
-              onOpenMatchesTab={() => {
-                stopGuidedDemo()
-                setActiveTab('matches')
-              }}
+              onOpenMatchesTab={() => setActiveTab('matches')}
             />
           )}
 
-          {/* BUYERS TAB (No upper box, includes preference voice command) */}
+          {/* BUYERS TAB */}
           {activeTab === 'buyers' && (
             <BuyersView
-              buyer={buyer}
-              setBuyer={setBuyer}
+              buyers={buyers}
+              activeBuyer={activeBuyer}
+              onSelectBuyer={(id) => setActiveBuyerId(id)}
+              onUpdateBuyer={handleUpdateBuyer}
+              onAddBuyer={handleAddBuyer}
+              onResetBuyers={(defaults) => {
+                setBuyers(defaults)
+                setActiveBuyerId(defaults[0].id)
+              }}
               onVoicePreference={handleBuyerVoicePreference}
               onFindMatches={() => {
-                stopGuidedDemo()
                 setActiveTab('matches')
                 setMatchSubView('ranked')
               }}
             />
           )}
 
-          {/* MATCHES TAB (No upper box, keeps WhatsApp draft intact) */}
+          {/* MATCHES TAB */}
           {activeTab === 'matches' && (
             <MatchView
               properties={properties}
-              buyer={buyer}
+              buyer={activeBuyer}
               subView={matchSubView}
               setSubView={setMatchSubView}
-              onRunMatchVoice={() => {}}
               onOpenProperty={handleOpenProperty}
             />
           )}
@@ -606,7 +617,6 @@ export function DemoPage() {
                   key={tab.id}
                   type="button"
                   onClick={() => {
-                    stopGuidedDemo()
                     setActiveTab(tab.id)
                     if (tab.id !== 'portfolio') {
                       setViewingPropertyId(null)
