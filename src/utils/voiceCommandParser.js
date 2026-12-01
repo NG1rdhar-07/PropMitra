@@ -98,10 +98,15 @@ function extractExtraRequirements(text) {
   }
 
   if (extras.length === 0) {
-    const m = text.match(/(?:needs?|wants?|requires?|add(?:\s+requirement)?)\s+(?:a|an)?\s*([^.,]+)$/i)
+    const m = text.match(
+      /(?:needs?|wants?|requires?|add(?:\s+requirement)?)\s+(?:a|an)?\s*([^.,]+)$/i
+    )
     if (m && m[1]) {
       const candidate = m[1]
-        .replace(/\b(?:\d+\s*bhk|under\s+\d+.*|covered\s+parking|open\s+parking|any\s+parking)\b/gi, '')
+        .replace(
+          /\b(?:\d+\s*bhk|under\s+\d+.*|covered\s+parking|open\s+parking|any\s+parking)\b/gi,
+          ''
+        )
         .trim()
       if (candidate.length >= 3 && candidate.length <= 32) {
         extras.push(candidate.charAt(0).toUpperCase() + candidate.slice(1))
@@ -112,19 +117,53 @@ function extractExtraRequirements(text) {
   return extras
 }
 
-export function parseSimulatedVoiceCommand(rawText, activeProperty) {
+function findMentionedProperty(q, properties = []) {
+  for (const prop of properties) {
+    const full = (prop.name || '').toLowerCase()
+    const short = (prop.shortName || '').toLowerCase()
+    const firstWord = short.split(/\s+/)[0]
+    if ((full && q.includes(full)) || (short && q.includes(short))) {
+      return prop
+    }
+    if (firstWord && firstWord.length >= 4 && q.includes(firstWord)) {
+      return prop
+    }
+  }
+  return null
+}
+
+function findMentionedBuyer(q, buyers = []) {
+  for (const b of buyers) {
+    if (b.name && q.includes(b.name.toLowerCase())) {
+      return b
+    }
+  }
+  return null
+}
+
+export function parseSimulatedVoiceCommand(
+  rawText,
+  activeProperty,
+  properties = [],
+  buyers = []
+) {
   const text = rawText.trim()
   const q = text.toLowerCase()
   const time = formatTimeNow()
+
+  const mentionedProperty = findMentionedProperty(q, properties)
+  const resolvedProperty = mentionedProperty || activeProperty
+  const mentionedBuyer = findMentionedBuyer(q, buyers)
 
   // 1. Report generation request
   if (/generate.*report|create.*report|final report|download.*report/i.test(q)) {
     return {
       type: 'generate_report',
       time,
+      targetPropertyId: resolvedProperty?.id,
       brokerLine: text,
-      echoLine: activeProperty
-        ? `Visit report ready for ${activeProperty.shortName}. Tap Download PDF to save.`
+      echoLine: resolvedProperty
+        ? `Visit report ready for ${resolvedProperty.shortName}. Tap Download PDF to save.`
         : 'Visit report ready. Tap Download PDF to save.',
     }
   }
@@ -136,23 +175,44 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
   if (q.includes('which') && q.includes('covered')) {
     return { type: 'recall_preset', preset: VOICE_QA_PRESETS[1], time }
   }
-  if (q.includes('under') && q.includes('90') && !q.includes('priya') && !q.includes('rohan')) {
+  if (q.includes('under') && q.includes('90') && !mentionedBuyer) {
     return { type: 'recall_preset', preset: VOICE_QA_PRESETS[2], time }
   }
   if (q.includes('second property') || (q.includes('price') && q.includes('lakeview'))) {
     return { type: 'recall_preset', preset: VOICE_QA_PRESETS[3], time }
   }
+  if (q.includes('summary') && mentionedProperty) {
+    return {
+      type: 'recall_preset',
+      preset: {
+        id: `summary-${mentionedProperty.id}`,
+        prompt: text,
+        spokenReply: `${mentionedProperty.name} is ${mentionedProperty.priceLabel}, ${mentionedProperty.bhk} BHK, maintenance ${mentionedProperty.maintenanceLabel}, with ${mentionedProperty.parking} parking.`,
+        propertyId: mentionedProperty.id,
+      },
+      time,
+    }
+  }
   if (q.includes('summary') && q.includes('palm')) {
     return { type: 'recall_preset', preset: VOICE_QA_PRESETS[4], time }
   }
-  if (q.includes('match') && q.includes('priya') && !/(change|update|modify|want|need)/i.test(q)) {
-    return { type: 'recall_preset', preset: VOICE_QA_PRESETS[5], time }
+  if (
+    (q.includes('match') || q.includes('matches')) &&
+    mentionedBuyer &&
+    !/(change|update|modify|want|need|budget|bhk|under|crore|lakh|park)/i.test(q)
+  ) {
+    return {
+      type: 'show_buyer_matches',
+      time,
+      targetBuyerId: mentionedBuyer.id,
+      brokerLine: text,
+      echoLine: `Showing ranked matches for ${mentionedBuyer.name} on your phone.`,
+    }
   }
 
   // 3. Buyer requirement updates (Priya, Rohan, or explicit buyer requirement change)
   if (
-    (q.includes('priya') ||
-      q.includes('rohan') ||
+    (Boolean(mentionedBuyer) ||
       q.includes('requirement') ||
       /\bpark\b/.test(q) ||
       q.includes('budget')) &&
@@ -171,7 +231,12 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     const lakhMatch = q.match(/(\d+)\s*(?:lakh|lac|l\b)/)
     if (lakhMatch) {
       updates.budgetMaxLakhs = Number(lakhMatch[1])
-      if (q.includes('under') || q.includes('below') || q.includes('up to') || updates.budgetMaxLakhs <= 85) {
+      if (
+        q.includes('under') ||
+        q.includes('below') ||
+        q.includes('up to') ||
+        updates.budgetMaxLakhs <= 85
+      ) {
         updates.budgetMinLakhs = 0
       }
     } else if (/1\s*crore|1\s*cr\b/.test(q)) {
@@ -195,14 +260,17 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     if (updates.parking) summaryParts.push(`${updates.parking} parking`)
     if (extraRequirements.length > 0) summaryParts.push(extraRequirements.join(', '))
 
+    const buyerLabel = mentionedBuyer ? mentionedBuyer.name : 'buyer'
+
     return {
       type: 'update_buyer',
       time,
+      targetBuyerId: mentionedBuyer?.id,
       brokerLine: text,
       updates,
       echoLine: summaryParts.length
-        ? `Updated requirements (${summaryParts.join(', ')}).`
-        : 'Updated buyer requirements.',
+        ? `Updated ${buyerLabel} (${summaryParts.join(', ')}).`
+        : `Updated ${buyerLabel}'s requirements.`,
     }
   }
 
@@ -264,6 +332,7 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
     return {
       type: 'capture_observation',
       time,
+      targetPropertyId: resolvedProperty?.id,
       brokerLine: text,
       photo: {
         id: `cap-${Date.now()}`,
@@ -279,20 +348,21 @@ export function parseSimulatedVoiceCommand(rawText, activeProperty) {
       parkingUpdate,
       isIssue,
       echoLine: isIssue
-        ? `Saved ${category.title.replace('Sample · ', '')} photo and flagged this alert in the report.`
-        : `Saved ${category.title.replace('Sample · ', '')} photo and note to your apartment.`,
+        ? `Saved ${category.title.replace('Sample · ', '')} photo and flagged alert in ${resolvedProperty?.shortName || 'property'}.`
+        : `Saved ${category.title.replace('Sample · ', '')} photo and note to ${resolvedProperty?.shortName || 'property'}.`,
     }
   }
 
-  // 6. General voice note attached to active apartment
+  // 6. General voice note attached to resolved property
   return {
     type: 'add_note',
     time,
+    targetPropertyId: resolvedProperty?.id,
     brokerLine: text,
     note: text,
     isIssue: hasIssueKeywords(text),
-    echoLine: activeProperty
-      ? `Added voice note to ${activeProperty.shortName}.`
+    echoLine: resolvedProperty
+      ? `Added voice note to ${resolvedProperty.shortName}.`
       : 'Added voice note.',
   }
 }

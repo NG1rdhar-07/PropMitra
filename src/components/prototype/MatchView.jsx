@@ -128,7 +128,9 @@ const STATUS_ORDER = { strong: 0, partial: 1, none: 2 }
 
 export function MatchView({
   properties,
+  buyers,
   buyer,
+  onSelectBuyer,
   subView,
   setSubView,
   onOpenProperty,
@@ -204,6 +206,29 @@ export function MatchView({
       transition={{ duration: DURATION.base, ease: EASE_OUT }}
       className="space-y-4"
     >
+      {/* Buyer Switcher Pills right inside Matches */}
+      {buyers && buyers.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+          {buyers.map((b) => {
+            const selected = b.id === buyer.id
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => onSelectBuyer(b.id)}
+                className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+                  selected
+                    ? 'bg-neutral-950 text-white'
+                    : 'bg-[#F5F5F7] text-neutral-800 hover:bg-neutral-200'
+                }`}
+              >
+                {b.name} ({b.bhk} BHK)
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3">
         <p className="text-base font-bold text-neutral-950">Matches for {buyer.name}</p>
         <p className="text-sm text-neutral-600">

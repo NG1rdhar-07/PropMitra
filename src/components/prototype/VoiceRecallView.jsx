@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Mic, Send, Volume2 } from 'lucide-react'
+import { ArrowRight, Building2, Mic, Send, Volume2 } from 'lucide-react'
 import { VOICE_QA_PRESETS } from '../../data/sampleData'
 import { useSpeechRecognition } from '../../utils/useSpeechRecognition'
 import { DURATION, EASE_OUT, SPRING_INTERACTIVE } from '../../motion/tokens'
 
 export function VoiceRecallView({
+  properties,
+  activePropertyId,
+  onSelectTargetProperty,
   onVoiceInput,
   activeEcho,
   isListening,
@@ -33,7 +36,6 @@ export function VoiceRecallView({
   const activeListening = micRecording || isListening
   const promptWords = activeEcho?.prompt ? activeEcho.prompt.split(' ') : []
 
-  // Word-by-word transcript typing effect when Echo responds
   useEffect(() => {
     if (!hasSpokenOnce || !activeEcho?.prompt) return
     if (prefersReduced) {
@@ -126,6 +128,26 @@ export function VoiceRecallView({
           <Send className="h-4 w-4" />
         </motion.button>
       </form>
+
+      {/* Active Target Property Selector for Voice Notes */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5">
+        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 shrink-0">
+          <Building2 className="h-4 w-4 text-neutral-700" />
+          Log note to:
+        </span>
+        <select
+          value={activePropertyId}
+          onChange={(e) => onSelectTargetProperty(e.target.value)}
+          aria-label="Target property for voice notes"
+          className="min-h-10 min-w-0 flex-1 rounded-xl bg-white px-3 text-sm font-semibold text-neutral-950 border border-neutral-200 focus:outline-none"
+        >
+          {properties.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.shortName} ({p.bhk} BHK)
+            </option>
+          ))}
+        </select>
+      </div>
 
       {/* Thinking pulse -> Word-by-word transcript + Soft Speaking Indicator */}
       <AnimatePresence mode="wait">

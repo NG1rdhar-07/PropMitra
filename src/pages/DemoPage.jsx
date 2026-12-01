@@ -48,6 +48,7 @@ export function DemoPage() {
   const [properties, setProperties] = useState(INITIAL_PROPERTIES)
   const [buyers, setBuyers] = useState(INITIAL_BUYERS)
   const [activeBuyerId, setActiveBuyerId] = useState(INITIAL_BUYERS[0].id)
+  const [activePropertyId, setActivePropertyId] = useState(INITIAL_PROPERTIES[0].id)
   const [activeTab, setActiveTab] = useState('portfolio')
   const [viewingPropertyId, setViewingPropertyId] = useState(null)
   const [matchSubView, setMatchSubView] = useState('ranked')
@@ -91,6 +92,13 @@ export function DemoPage() {
     [properties, viewingPropertyId]
   )
 
+  const activeTargetProperty = useMemo(
+    () =>
+      properties.find((p) => p.id === (viewingPropertyId || activePropertyId)) ||
+      properties[0],
+    [properties, viewingPropertyId, activePropertyId]
+  )
+
   const filteredProperties = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return properties.filter((item) => {
@@ -123,6 +131,7 @@ export function DemoPage() {
     setProperties(INITIAL_PROPERTIES)
     setBuyers(INITIAL_BUYERS)
     setActiveBuyerId(INITIAL_BUYERS[0].id)
+    setActivePropertyId(INITIAL_PROPERTIES[0].id)
     setActiveTab('portfolio')
     setViewingPropertyId(null)
     setMatchSubView('ranked')
@@ -230,6 +239,7 @@ export function DemoPage() {
       ],
     }
     setProperties((prev) => [newVisitProp, ...prev])
+    setActivePropertyId(newVisitProp.id)
     return newVisitProp
   }, [])
 
@@ -258,19 +268,35 @@ export function DemoPage() {
     setIsListening(true)
     setHasSpokenOnce(true)
 
-    const targetProperty = viewingProperty || properties[0]
-    const parsed = parseSimulatedVoiceCommand(text, targetProperty)
+    const parsed = parseSimulatedVoiceCommand(text, activeTargetProperty, properties, buyers)
 
     timerRef.current = setTimeout(() => {
       setIsListening(false)
 
       if (parsed.type === 'recall_preset') {
+        if (parsed.preset?.propertyId) {
+          setActivePropertyId(parsed.preset.propertyId)
+        }
         setActiveEcho(parsed.preset)
         return
       }
 
+      if (parsed.type === 'show_buyer_matches') {
+        if (parsed.targetBuyerId) {
+          setActiveBuyerId(parsed.targetBuyerId)
+        }
+        setActiveEcho({
+          prompt: parsed.brokerLine,
+          spokenReply: parsed.echoLine,
+          opensTab: 'matches',
+        })
+        return
+      }
+
       if (parsed.type === 'update_buyer') {
-        const existingExtras = activeBuyer.extraRequirements || []
+        const targetBuyer =
+          buyers.find((b) => b.id === parsed.targetBuyerId) || activeBuyer
+        const existingExtras = targetBuyer.extraRequirements || []
         const newExtras = parsed.updates.addExtras || []
         const mergedExtras = [...existingExtras]
         for (const item of newExtras) {
@@ -282,7 +308,8 @@ export function DemoPage() {
         delete patch.addExtras
         if (newExtras.length > 0) patch.extraRequirements = mergedExtras
 
-        handleUpdateBuyer(activeBuyer.id, patch)
+        setActiveBuyerId(targetBuyer.id)
+        handleUpdateBuyer(targetBuyer.id, patch)
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
@@ -301,8 +328,11 @@ export function DemoPage() {
         return
       }
 
+      const resolvedPropId = parsed.targetPropertyId || activeTargetProperty.id
+      setActivePropertyId(resolvedPropId)
+
       if (parsed.type === 'capture_observation') {
-        handleAddDetailToProperty(targetProperty.id, {
+        handleAddDetailToProperty(resolvedPropId, {
           note: parsed.photo.note,
           brokerLine: parsed.brokerLine,
           attachPhoto: true,
@@ -316,7 +346,7 @@ export function DemoPage() {
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          propertyId: targetProperty.id,
+          propertyId: resolvedPropId,
         })
         return
       }
@@ -325,12 +355,12 @@ export function DemoPage() {
         setActiveEcho({
           prompt: parsed.brokerLine,
           spokenReply: parsed.echoLine,
-          propertyId: targetProperty.id,
+          propertyId: resolvedPropId,
         })
         return
       }
 
-      handleAddDetailToProperty(targetProperty.id, {
+      handleAddDetailToProperty(resolvedPropId, {
         note: parsed.note,
         brokerLine: parsed.brokerLine,
         attachPhoto: false,
@@ -339,7 +369,7 @@ export function DemoPage() {
       setActiveEcho({
         prompt: parsed.brokerLine,
         spokenReply: parsed.echoLine,
-        propertyId: targetProperty.id,
+        propertyId: resolvedPropId,
       })
     }, 450)
   }
@@ -369,6 +399,7 @@ export function DemoPage() {
 
   function handleOpenProperty(property) {
     stopGuidedDemo()
+    setActivePropertyId(property.id)
     setViewingPropertyId(property.id)
     setActiveTab('portfolio')
   }
@@ -732,6 +763,9 @@ export function DemoPage() {
             {activeTab === 'voice' && (
               <VoiceRecallView
                 key="tab-voice"
+                properties={properties}
+                activePropertyId={activeTargetProperty.id}
+                onSelectTargetProperty={(id) => setActivePropertyId(id)}
                 onVoiceInput={handleVoiceInput}
                 activeEcho={activeEcho}
                 isListening={isListening}
@@ -777,7 +811,9 @@ export function DemoPage() {
               <MatchView
                 key="tab-matches"
                 properties={properties}
+                buyers={buyers}
                 buyer={activeBuyer}
+                onSelectBuyer={(id) => setActiveBuyerId(id)}
                 subView={matchSubView}
                 setSubView={setMatchSubView}
                 onOpenProperty={handleOpenProperty}
