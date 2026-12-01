@@ -244,6 +244,25 @@ export function LandingPage({ onOpenBuyNow }) {
 
           {/* 5. Benefits (2x2 grid with soft stagger & press feedback) */}
           <section className="py-8 border-t border-neutral-100">
+            {/* Arun reel placeholder — replace with YouTube embed once uploaded */}
+            <motion.figure
+              variants={fadeUpVariant}
+              initial="hidden"
+              whileInView="visible"
+              viewport={VIEWPORT_ONCE}
+              className="mb-6 overflow-hidden rounded-[24px] border border-neutral-200 bg-[#F5F5F7]"
+            >
+              <img
+                src="/assets/arun-reference.jpg"
+                alt="Arun, property dealer — YouTube reel placeholder"
+                className="block aspect-[4/3] w-full object-cover object-top"
+              />
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+                <span className="font-semibold text-neutral-950">Arun · Property dealer reel</span>
+                <span className="text-neutral-600">YouTube video coming soon</span>
+              </figcaption>
+            </motion.figure>
+
             <motion.h2
               variants={fadeUpVariant}
               initial="hidden"
