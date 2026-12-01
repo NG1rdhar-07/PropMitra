@@ -99,14 +99,37 @@
   animation: wordmarkSweep 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.35s 1 forwards;
 }
 
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .echo-bar,
   .typewriter-cursor,
-  .wordmark-sweep {
+  .wordmark-sweep,
+  .marquee-track {
     animation: none !important;
+  }
+  .marquee-wrap {
+    overflow-x: auto !important;
   }
   .btn-sheen::after {
     display: none;

@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
 import { ProblemStorySection } from '../components/ProblemStorySection'
+import { InsightsMarquee } from '../components/InsightsMarquee'
 import {
   DURATION,
   EASE_OUT,
@@ -237,6 +238,9 @@ export function LandingPage({ onOpenBuyNow }) {
 
           {/* 4. How It Works (with Scroll-Drawn Line) */}
           <HowItWorksSection />
+
+          {/* 4b. Constantly Moving Reddit / Survey User-Pain Marquee */}
+          <InsightsMarquee />
 
           {/* 5. Benefits (2x2 grid with soft stagger & press feedback) */}
           <section className="py-8 border-t border-neutral-100">
