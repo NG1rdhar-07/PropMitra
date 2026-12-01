@@ -350,11 +350,7 @@ export function PropertyReportView({
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-base font-bold text-neutral-950">
           <Eye className="h-4 w-4" />
-          <span>
-            {photos.length > 0
-              ? `Site photos & observations (${photos.length})`
-              : 'Sample view & observations'}
-          </span>
+          <span>Site photos &amp; observations ({photos.length})</span>
         </div>
 
         {photos.length > 0 ? (
@@ -391,16 +387,28 @@ export function PropertyReportView({
             </AnimatePresence>
           </div>
         ) : (
-          <div className="rounded-[24px] border border-neutral-200 bg-white p-4 space-y-2.5">
-            <SamplePropertyVisual property={property} className="h-32 w-full" />
-            <p className="text-base font-bold text-neutral-950">{property.photoLabel}</p>
-            <ul className="space-y-1.5">
-              {property.photoObservations.map((obs, idx) => (
-                <li key={idx} className="text-sm text-neutral-700">
-                  • {obs}
-                </li>
-              ))}
-            </ul>
+          <div className="rounded-[24px] border border-dashed border-neutral-300 bg-[#F5F5F7] p-5 text-center space-y-3">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700">
+              <Camera className="h-5 w-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-base font-bold text-neutral-950">
+                No details or photos added yet
+              </p>
+              <p className="text-sm text-neutral-600">
+                Tap Add Details or use the Voice tab to record room notes, issues, or photos yourself.
+              </p>
+            </div>
+            {!showAddForm && (
+              <button
+                type="button"
+                onClick={() => setShowAddForm(true)}
+                className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-neutral-950 px-5 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                <Plus className="h-4 w-4" />
+                Add Details
+              </button>
+            )}
           </div>
         )}
       </div>

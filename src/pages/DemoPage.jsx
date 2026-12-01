@@ -219,17 +219,7 @@ export function DemoPage() {
       photoLabel: 'Sample property view',
       photoAccent: '#6D28D9',
       photoObservations: ['Open report and tap Add Details to capture site observations.'],
-      capturedPhotos: [
-        {
-          id: `init-cap-${Date.now()}`,
-          photoType: 'balcony',
-          title: 'Sample · Initial Capture',
-          note: 'Property added to portfolio.',
-          accent: '#6D28D9',
-          aiObservation: 'Sample photo note: building exterior captured; inspect inside on site.',
-          time,
-        },
-      ],
+      capturedPhotos: [],
       voiceTimeline: [{ time, text }],
       alerts: [],
       missingOrUnverified: [

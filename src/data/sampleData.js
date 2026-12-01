@@ -49,19 +49,7 @@ export const INITIAL_PROPERTIES = [
       'Sample image shows a wide balcony opening with daylight entering the living area.',
       'Neutral tiled flooring and light-coloured walls visible in the sample frame.',
     ],
-    capturedPhotos: [
-      {
-        id: 'palm-photo-1',
-        photoType: 'balcony',
-        title: 'Sample · Balcony & Living',
-        note: 'Buyer liked balcony and natural light',
-        accent: '#0F766E',
-        aiObservation:
-          'Sample photo note: wide balcony opening with strong daylight visible in frame.',
-        time: '10:15 AM',
-        isIssue: false,
-      },
-    ],
+    capturedPhotos: [],
     voiceTimeline: [
       { time: '10:15 AM', text: 'Palm Residency, Tower B — ₹92 lakh, 3 BHK, covered parking, ₹3,200/month maintenance.' },
     ],
@@ -91,19 +79,7 @@ export const INITIAL_PROPERTIES = [
       'Sample image shows multi-storey residential facade facing an approach road.',
       'Standard window openings visible; acoustic levels cannot be confirmed from a photo.',
     ],
-    capturedPhotos: [
-      {
-        id: 'lakeview-photo-1',
-        photoType: 'balcony',
-        title: 'Sample · Road-Facing Windows',
-        note: 'Buyer concern: road noise',
-        accent: '#0369A1',
-        aiObservation:
-          'Sample photo note: road-facing elevation visible; verify acoustic levels on site.',
-        time: '11:30 AM',
-        isIssue: true,
-      },
-    ],
+    capturedPhotos: [],
     voiceTimeline: [
       { time: '11:30 AM', text: 'Lakeview Heights — 2 BHK, ₹88 lakh, ₹2,600/month maintenance, open parking. Buyer noted road noise.' },
     ],
