@@ -15,7 +15,9 @@ import {
   Mic,
   Play,
   Search,
+  Sparkles,
   Users,
+  Volume2,
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
 import { ProblemStorySection } from '../components/ProblemStorySection'
@@ -30,6 +32,13 @@ import {
   staggerContainerVariant,
   staggerItemVariant,
 } from '../motion/tokens'
+
+const ECHO_FEATURES = [
+  { id: 'mics', icon: Mic, label: 'Noise-canceling mics' },
+  { id: 'camera', icon: Camera, label: 'Single-shot camera' },
+  { id: 'audio', icon: Volume2, label: 'Open-ear audio' },
+  { id: 'wake', icon: Sparkles, label: '“Hey Echo” wake word' },
+]
 
 const ARUN_VIDEO_DRIVE_URL =
   'https://drive.google.com/file/d/1vdVhi_iwJcut3DFenY3jSMFh-aUq43vJ/view?usp=sharing'
@@ -197,6 +206,26 @@ export function LandingPage({ onOpenBuyNow }) {
               >
                 Hands-free property recall and buyer matching built for brokers.
               </motion.p>
+
+              {/* Four Clean Non-Clickable Feature Indicators */}
+              <motion.ul
+                variants={staggerItemVariant}
+                className="grid grid-cols-2 gap-x-4 gap-y-2 pt-0.5"
+                aria-label="Dash Echo hardware features"
+              >
+                {ECHO_FEATURES.map((feat) => {
+                  const Icon = feat.icon
+                  return (
+                    <li
+                      key={feat.id}
+                      className="flex items-center gap-2 text-sm text-neutral-700"
+                    >
+                      <Icon className="h-4 w-4 text-neutral-950 shrink-0" />
+                      <span>{feat.label}</span>
+                    </li>
+                  )
+                })}
+              </motion.ul>
 
               <motion.div variants={staggerItemVariant} className="pt-1">
                 <motion.button
