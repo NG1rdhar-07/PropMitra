@@ -11,11 +11,11 @@ import {
   Camera,
   CheckCircle2,
   Columns3,
+  ExternalLink,
   Mic,
+  Play,
   Search,
-  Sparkles,
   Users,
-  Volume2,
 } from 'lucide-react'
 import { HeroCarousel } from '../components/HeroCarousel'
 import { ProblemStorySection } from '../components/ProblemStorySection'
@@ -31,12 +31,10 @@ import {
   staggerItemVariant,
 } from '../motion/tokens'
 
-const ECHO_FEATURES = [
-  { id: 'mics', icon: Mic, label: 'Noise-canceling mics' },
-  { id: 'camera', icon: Camera, label: 'Single-shot camera' },
-  { id: 'audio', icon: Volume2, label: 'Open-ear audio' },
-  { id: 'wake', icon: Sparkles, label: '“Hey Echo” wake word' },
-]
+const ARUN_VIDEO_DRIVE_URL =
+  'https://drive.google.com/file/d/1vdVhi_iwJcut3DFenY3jSMFh-aUq43vJ/view?usp=sharing'
+const ARUN_VIDEO_EMBED_URL =
+  'https://drive.google.com/file/d/1vdVhi_iwJcut3DFenY3jSMFh-aUq43vJ/preview'
 
 function TypewriterText({ text }) {
   const ref = useRef(null)
@@ -138,6 +136,7 @@ function HowItWorksSection() {
 export function LandingPage({ onOpenBuyNow }) {
   const heroRef = useRef(null)
   const [showStickyBar, setShowStickyBar] = useState(false)
+  const [playingArunVideo, setPlayingArunVideo] = useState(false)
 
   useEffect(() => {
     function onScroll() {
@@ -178,41 +177,26 @@ export function LandingPage({ onOpenBuyNow }) {
               variants={staggerContainerVariant}
               initial="hidden"
               animate="visible"
-              className="mt-3.5 space-y-2.5"
+              className="mt-4 space-y-3"
             >
-              <motion.p
+              <motion.div
                 variants={staggerItemVariant}
-                className="text-base font-semibold text-neutral-600"
+                className="flex items-baseline justify-between gap-3"
               >
-                Echo Glasses
-              </motion.p>
+                <h1 className="text-[28px] font-bold tracking-tight text-neutral-950 leading-tight">
+                  Echo Glasses
+                </h1>
+                <p className="text-base font-semibold text-neutral-600 shrink-0">
+                  From ₹14,999
+                </p>
+              </motion.div>
 
               <motion.p
                 variants={staggerItemVariant}
-                className="text-[28px] font-bold tracking-tight text-neutral-950 leading-none"
+                className="text-base text-neutral-600 leading-snug"
               >
-                From ₹14,999
+                Hands-free property recall and buyer matching built for brokers.
               </motion.p>
-
-              {/* Four Clean Non-Clickable Feature Indicators */}
-              <motion.ul
-                variants={staggerItemVariant}
-                className="grid grid-cols-2 gap-x-4 gap-y-2 pt-1"
-                aria-label="Dash Echo hardware features"
-              >
-                {ECHO_FEATURES.map((feat) => {
-                  const Icon = feat.icon
-                  return (
-                    <li
-                      key={feat.id}
-                      className="flex items-center gap-2 text-sm text-neutral-700"
-                    >
-                      <Icon className="h-4 w-4 text-neutral-950 shrink-0" />
-                      <span>{feat.label}</span>
-                    </li>
-                  )
-                })}
-              </motion.ul>
 
               <motion.div variants={staggerItemVariant} className="pt-1">
                 <motion.button
@@ -244,7 +228,7 @@ export function LandingPage({ onOpenBuyNow }) {
 
           {/* 5. Benefits (2x2 grid with soft stagger & press feedback) */}
           <section className="py-8 border-t border-neutral-100">
-            {/* Arun reel placeholder — replace with YouTube embed once uploaded */}
+            {/* Meet Arun — Clickable Reel Card (inline Drive preview + direct Drive link) */}
             <motion.figure
               variants={fadeUpVariant}
               initial="hidden"
@@ -252,14 +236,67 @@ export function LandingPage({ onOpenBuyNow }) {
               viewport={VIEWPORT_ONCE}
               className="mb-6 overflow-hidden rounded-[24px] border border-neutral-200 bg-[#F5F5F7]"
             >
-              <img
-                src="/assets/arun-reference.jpg"
-                alt="Arun, property dealer — YouTube reel placeholder"
-                className="block aspect-[4/3] w-full object-cover object-top"
-              />
-              <figcaption className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
-                <span className="font-semibold text-neutral-950">Arun · Property dealer reel</span>
-                <span className="text-neutral-600">YouTube video coming soon</span>
+              {playingArunVideo ? (
+                <div className="relative aspect-[4/3] w-full bg-neutral-950">
+                  <iframe
+                    src={ARUN_VIDEO_EMBED_URL}
+                    title="Meet Arun — Property dealer reel"
+                    allow="autoplay; encrypted-media; fullscreen"
+                    allowFullScreen
+                    className="h-full w-full border-0"
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setPlayingArunVideo(true)}
+                  aria-label="Play Meet Arun video"
+                  className="group relative block w-full overflow-hidden text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950"
+                >
+                  <img
+                    src="/assets/arun-reference.jpg"
+                    alt="Meet Arun — Property dealer reel"
+                    className="block aspect-[4/3] w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent"
+                  />
+                  <span className="pointer-events-none absolute bottom-3 left-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-white/95 px-4 py-1.5 text-sm font-semibold text-neutral-950 shadow-md backdrop-blur-xs transition-transform group-hover:scale-[1.03]">
+                    <Play className="h-4 w-4 fill-neutral-950 text-neutral-950" />
+                    Play reel
+                  </span>
+                </button>
+              )}
+
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
+                <a
+                  href={ARUN_VIDEO_DRIVE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-1.5 font-semibold text-neutral-950 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-700"
+                >
+                  Meet Arun
+                  <ExternalLink className="h-4 w-4 text-neutral-600" />
+                </a>
+                {playingArunVideo ? (
+                  <button
+                    type="button"
+                    onClick={() => setPlayingArunVideo(false)}
+                    className="min-h-10 rounded-full px-3 text-sm font-medium text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950"
+                  >
+                    Show cover
+                  </button>
+                ) : (
+                  <a
+                    href={ARUN_VIDEO_DRIVE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center text-sm font-medium text-neutral-600 hover:text-neutral-950"
+                  >
+                    Watch on Google Drive
+                  </a>
+                )}
               </figcaption>
             </motion.figure>
 

@@ -7,6 +7,11 @@ const SLIDES = [
   { id: 'angle', src: '/assets/dash-echo-angle.png', label: '3/4 Angle' },
   { id: 'side', src: '/assets/dash-echo-side.png', label: 'Side Profile' },
   { id: 'back', src: '/assets/dash-echo-back.png', label: 'Back Angle' },
+  {
+    id: 'lightest',
+    src: '/assets/dash-echo-lightest.jpg',
+    label: "India's Lightest Camera Glasses",
+  },
 ]
 
 export function HeroCarousel() {
@@ -81,7 +86,7 @@ export function HeroCarousel() {
 
       {/* Thumbnail Strip Underneath with Animated Active Ring */}
       <div
-        className="mt-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar py-1"
+        className="mt-2.5 grid grid-cols-5 gap-1.5 py-1"
         role="tablist"
         aria-label="Carousel thumbnails"
       >
@@ -94,7 +99,7 @@ export function HeroCarousel() {
               onClick={() => setActiveIndex(idx)}
               aria-label={`Slide ${idx + 1}: ${slide.label}`}
               aria-selected={isActive}
-              className={`relative shrink-0 h-12 w-16 rounded-xl flex items-center justify-center p-1 bg-white border transition-opacity ${
+              className={`relative h-12 w-full rounded-xl flex items-center justify-center p-1 bg-white border transition-opacity ${
                 isActive ? 'border-transparent opacity-100' : 'border-neutral-200 opacity-70 hover:opacity-100'
               }`}
             >
